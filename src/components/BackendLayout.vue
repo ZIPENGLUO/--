@@ -1,7 +1,7 @@
 <template>
  <div class="backend-layout">
     <el-container class='main-container'>
-      <el-aside width="264px">
+      <el-aside :width="isCollapse ? '64px' : '264px'">
         <SideBar/>
       </el-aside>
       <el-container>
@@ -19,6 +19,11 @@
 <script setup lang="ts">
 import SideBar from './Sidebar.vue'
 import NavBar from './Navbar.vue'
+import { useAdminStore } from '@/stores/admin';
+import { computed } from 'vue';
+const isCollapse = computed(() => {
+    return useAdminStore().isCollapse
+})
 </script>
 
 <style lang="scss" scoped>

@@ -1,7 +1,7 @@
 <template>
     <div class="navbar">
         <div class="left">
-            <el-button>
+            <el-button @click="handleCollapse">
                 <el-icon><Expand/></el-icon>
             </el-button>
             <div class="page-title">心屿 Mind Isle</div>
@@ -27,7 +27,11 @@
 </template>
 
 <script setup lang="ts">
-
+import { useAdminStore } from '@/stores/admin';
+const store = useAdminStore()
+const handleCollapse = () => {
+    store.toggleCollapse()
+}
 const handleCommand = (command: any) => {
     console.log(command)
     if(command === 'loginout'){

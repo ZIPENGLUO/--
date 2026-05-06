@@ -1,5 +1,7 @@
 <template>
         <el-menu
+        :collapse="isCollapse"
+        :collapse-transition="false"
         default-active="2"
         class="menu-style"
         @open="handleOpen"
@@ -7,8 +9,8 @@
         
          >
         <div class="brand">
-            <img :src="iconUrl" alt="logo">
-            <div class="title">
+            <img :src="iconUrl" alt="logo" :class="{'collapse-logo': isCollapse}">
+            <div v-show="!isCollapse" class="title">
                 <div>心屿 后台</div>
                 <div>Mind Isle</div>
             </div>
@@ -21,6 +23,8 @@
 </template>
 <script lang="ts" setup>
 import { useRouter } from 'vue-router';
+import { useAdminStore } from '@/stores/admin';
+import { computed } from 'vue';
 const router = useRouter();
 const iconUrl = new URL('../assets/logo.jpg', import.meta.url).href;
 
@@ -28,6 +32,9 @@ const selectMenu = (item:any) => {
     const currentRoute = router.options.routes[1]
     router.push(`${currentRoute.path}/${item.path}`)
 }
+const isCollapse = computed(() => {
+    return useAdminStore().isCollapse
+})
 const handleOpen = () => {
     
 }
@@ -46,10 +53,17 @@ const handleClose =()=>{
         height: 70px;
         width: 70px;
         border-radius: 16px;
+        transition: all 0.3s; /* 加上过渡动画，收缩时更平滑 */
+    }
+    img.collapse-logo {
+        height: 40px;
+        width: 40px;
+        border-radius: 10px;
     }
     .title{
         margin-left: 10px;
         margin-top: 5px;
+        white-space: nowrap; /* 防止折叠过程中文字换行折叠 */
     }
 }
 }
