@@ -6,7 +6,7 @@ import AuthLayout from '@/components/AuthLayout.vue';
 const backendRoutes = [
     {
         path: '/',
-        redirect: '/back/dashboard'
+        redirect: '/auth/login'
     },
     {
         path: '/back',

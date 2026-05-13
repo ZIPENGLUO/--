@@ -3,6 +3,7 @@
         <div class="left">
             <div class="title">
                 心屿 Mind Isle
+                <img :src="iconUrl" alt="">
             </div>
         </div>
         <div class="right">
@@ -21,10 +22,6 @@ const iconUrl=new URL('../assets/logo.jpg',import.meta.url).href
     display: flex;
     height: 100vh;
     width: 100vw;
-    background-image: url('@/assets/background.png');
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
     .left{
         display: flex;
         flex-direction: column;
@@ -47,6 +44,8 @@ const iconUrl=new URL('../assets/logo.jpg',import.meta.url).href
         }
     }
     .right {
+        align-items: center;
+        display: flex;
         flex: 1;
     }
 }

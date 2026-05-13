@@ -8,6 +8,7 @@
             <el-form-item :label="item.label" :prop="item.prop">
                 <component v-model="formData[item.prop]" :is="isComp(item.comp)" :placeholder="item.placeholder" >
                     <template v-if="item.comp ==='select'">
+                        <el-option label="全部" value=""></el-option>
                         <el-option 
                             v-for="opt in item.options" 
                             :key="opt.value"
