@@ -30,3 +30,19 @@ export function createArticle(data: any) {
 export function getArticleById(id: string) {
     return request.get(`/knowledge/article/${id}`)
 }
+
+export function updateArticle(id: string, data: any) {
+    return request.put(`/knowledge/article/${id}`, data)
+}
+
+export function publishArticle(id: string,data:any) {
+    return request.put(`/knowledge/article/${id}/status`,data)
+}
+
+export function deleteArticle(id: string) {
+    return request.delete(`/knowledge/article/${id}`)
+}
+export function getConversationPage(params:any){
+    return request.get("/psychological-chat/sessions",{params})
+}
+

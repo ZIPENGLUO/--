@@ -24,9 +24,9 @@
             <el-table-column label="操作" min-width="250" fixed="right">
                 <template #default="scope">
                     <el-button text @click="handleEdit(scope.row)" type="primary">编辑</el-button>
-                    <el-button v-if="scope.row.status===0||scope.row.status===2" text type="success">发布</el-button>
-                    <el-button v-if="scope.row.status===1" text type="warning">下线</el-button>
-                    <el-button text type="danger">删除</el-button>
+                    <el-button @click="handlePublish(scope.row)" v-if="scope.row.status===0||scope.row.status===2" text type="success">发布</el-button>
+                    <el-button @click="handleUnpublish(scope.row)" v-if="scope.row.status===1" text type="warning">下线</el-button>
+                    <el-button @click="handleDelete(scope.row)" text type="danger">删除</el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -42,12 +42,15 @@
 </template>
 
 <script lang="ts" setup>
+import { ElMessageBox,ElMessage } from 'element-plus';
+import { onMounted, reactive, ref } from 'vue';
 import PageHeader from '@/components/PageHeader.vue'
 import TableSearch from '@/components/TableSearch.vue';
-import { categoryTree,articPage,getArticleById} from '@/api/admin';
-import { onMounted, reactive, ref } from 'vue';
 import ArticleDialog from '@/components/ArticleDialog.vue'
-import {ElMessage} from 'element-plus'
+import { categoryTree,articPage,getArticleById,publishArticle,deleteArticle} from '@/api/admin';
+
+
+
 
 const categoryMap = reactive<Record<number, string>>({});
 const categoryList = ref<any>([]);
@@ -127,17 +130,66 @@ const handleReset = () => {
 }
 const handleSuccess=()=>{
     handleSearch()
+    dialogVisible.value=false
 }
 const handleEdit = async (row: any) => {
     if (!row.id) {
         dialogVisible.value = true
         currentArticle.value = {}
-
     } else {
         const data = await getArticleById(row.id) as any
         console.log('文章详情', data)
         currentArticle.value = data
         dialogVisible.value = true
     }  
+}
+const handlePublish = async (row: any) => {
+    await ElMessageBox.confirm(
+        "确认发布文章吗",
+        "提示",
+        {
+            confirmButtonText:'确定',
+            cancelButtonText:'取消',
+            type:'success',
+        }
+    )
+    ElMessage.success('发布成功')
+    await publishArticle(row.id, { status: 1 })
+    handleSearch()
+}
+const handleUnpublish = async (row: any) => {
+    await ElMessageBox.confirm(
+        "确认下架文章吗",
+        "提示",
+        {
+            confirmButtonText:'确定',
+            cancelButtonText:'取消',
+            type:'warning',
+        }
+    )
+    ElMessage.success('下架成功')
+    await publishArticle(row.id, { status: 2 })
+    handleSearch()
+}
+const handleDelete = async (row: any) => {
+    try{
+    await ElMessageBox.confirm(
+        "确认删除文章吗",
+        "提示",
+        {
+            confirmButtonText:'确定',
+            cancelButtonText:'取消',
+            type:'error',
+        }
+    )
+    ElMessage.success('删除成功')
+    await deleteArticle(row.id)
+    handleSearch()
+    }catch(error){
+        if (error === 'cancel') {
+      return
+    }
+    ElMessage.error('删除失败')
+    }
 }
 </script>

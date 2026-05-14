@@ -29,7 +29,7 @@
                 <p>点击上传图片</p>
             </div>
             <img v-else :src="imgUrl" class="cover-image" alt="">
-            <el-button @click="handleDelete()" v-if="imgUrl">删除图片</el-button>
+            <el-button @click.stop="handleDelete()" v-if="imgUrl" type="danger">删除图片</el-button>
             </el-upload>
         </div>
     </el-form-item>
@@ -59,7 +59,7 @@
 <script lang="ts" setup>
 import { reactive,type PropType ,ref,watch,computed, nextTick} from 'vue'
 import {ElMessage} from 'element-plus'
-import { uploadFile,createArticle } from '@/api/admin'
+import { uploadFile,createArticle,updateArticle } from '@/api/admin'
 import { fileBaseUrl } from "@/config"
 import RichTextEditor from './RichTextEditor.vue'
 
@@ -211,22 +211,32 @@ const btnPreview = ref(false)
 const loading=ref(false)
 const emit=defineEmits(['success'])
 const handleSubmit = () => {
-formRef.value.validate((valid:boolean,fields:any)=>{
-    if(valid){
-       loading.value=true   
-    }
-const submitData={
-    ...formData,
-tags:formData.tagArray.join(','),
-    }
-delete (submitData as any).tagArray;
-createArticle(submitData).then(()=>{
-loading.value=false;
-ElMessage.success('创建成功');
-    emit('success')
-handleClose()
-})
-})
+    formRef.value.validate((valid: boolean, fields: any) => {
+        if (valid) {
+            loading.value = true
+        }
+        const submitData = {
+            ...formData,
+            tags: formData.tagArray.join(','),
+        }
+        delete (submitData as any).tagArray;
+        console.log("要提交的数据:",submitData)
+        if (isEdit.value) {
+            updateArticle(submitData.id, submitData).then(() => {
+                loading.value = false;
+                ElMessage.success('修改成功');
+                emit('success')
+                handleClose()
+            })
+        } else {
+            createArticle(submitData).then(() => {
+                loading.value = false;
+                ElMessage.success('创建成功');
+                emit('success')
+                handleClose()
+            })
+        }
+    })
 }
 
 const isEdit = computed(() => !!props.currentArticle?.id)
