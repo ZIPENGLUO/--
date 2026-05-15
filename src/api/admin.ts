@@ -45,4 +45,10 @@ export function deleteArticle(id: string) {
 export function getConversationPage(params:any){
     return request.get("/psychological-chat/sessions",{params})
 }
+export function getConversationDetail(sessionId:string){
+    return request.get(`/psychological-chat/sessions/${sessionId}/messages`)
+}
+export function getEmotionLogPage(params:any){
+    return request.get("/emotion-diary/admin/page",{params})
+}
 
