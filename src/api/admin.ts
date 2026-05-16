@@ -51,4 +51,7 @@ export function getConversationDetail(sessionId:string){
 export function getEmotionLogPage(params:any){
     return request.get("/emotion-diary/admin/page",{params})
 }
+export function deleteEmotionLog(id:string){
+    return request.delete(`/emotion-diary/admin/${id}`)
+}
 
