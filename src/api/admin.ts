@@ -54,4 +54,7 @@ export function getEmotionLogPage(params:any){
 export function deleteEmotionLog(id:string){
     return request.delete(`/emotion-diary/admin/${id}`)
 }
+export function getanalyazeoverview(){
+    return request.get("/data-analytics/overview")
+}
 
