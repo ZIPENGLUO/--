@@ -1,13 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import BackendLayout from '@/components/BackendLayout.vue';
 import AuthLayout from '@/components/AuthLayout.vue';
+import FrontendLayout from '@/components/FrontendLayout.vue';
 
 //路由的配置
 const backendRoutes = [
-    {
-        path: '/',
-        redirect: '/auth/login'
-    },
     {
         path: '/back',
         component: BackendLayout,
@@ -68,8 +65,63 @@ const backendRoutes = [
         ]
     }
 ]
+
+const frontendRoutes = [
+    {
+        path: '/',
+        component: FrontendLayout,
+        redirect: '/home',
+        children: [
+            {
+                path: 'home',
+                component: () => import('@/page.vue/Home.vue'),
+            },
+            {
+                path: 'consultation',
+                component: () => import('@/page.vue/Communicate.vue'),
+
+            },
+            {
+                path: 'emotional',
+                component: () => import('@/page.vue/EmotionDiary.vue'),
+            },
+            {
+                path: 'knowledgebase',
+                component: () => import('@/page.vue/FrontendKonwledge.vue'),
+            }
+        ]
+    }
+]
 const router = createRouter({
     history: createWebHistory(),
-    routes: backendRoutes
+    routes: [...backendRoutes, ...frontendRoutes]
+})
+
+router.beforeEach((to, from, next) => {
+    const token = localStorage.getItem("token")
+    if (token) {
+        const userInfo = JSON.parse(localStorage.getItem("userInfo") as string)
+        if (userInfo?.userType == 2) {
+            if (to.path.startsWith('/back')) {
+                next()
+            } else {
+                next('/back/dashboard')
+            }
+        } else if (userInfo?.userType == 1) {
+            if (to.path.startsWith('/back')) {
+                next('/home')
+            } else {
+                next()
+            }
+        } else {
+            next() // ← 兜底：userType 既不是 1 也不是 2 时，正常放行，防止页面空白
+        }
+    } else {
+        if (to.path.startsWith('/back')) {
+            next('/auth/login')
+        } else {
+            next() // ← 兜底：未登录访问公开页面（如登录页）必须放行，否则登录页无法打开！
+        }
+    }
 })
 export default router;

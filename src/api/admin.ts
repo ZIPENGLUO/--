@@ -58,3 +58,7 @@ export function getanalyazeoverview(){
     return request.get("/data-analytics/overview")
 }
 
+export function logout(){
+    return request.post("/user/logout")
+}
+
