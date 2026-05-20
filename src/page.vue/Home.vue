@@ -18,7 +18,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 const logo = new URL("../assets/image.png", import.meta.url).href;
 </script>
 

@@ -31,6 +31,8 @@
 <script lang="ts" setup>
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
+import { logout } from "@/api/admin";
 
 const logo = new URL("@/assets/logo.jpg", import.meta.url).href;
 const isLoggedIn = ref(false);
@@ -41,10 +43,16 @@ onMounted(() => {
   }
 });
 const handleLogout = () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("userInfo");
-  isLoggedIn.value = false;
-  router.push("/home");
+  logout().then(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userInfo");
+    isLoggedIn.value = false;
+    ElMessage({
+      type: "success",
+      message: "退出登录成功",
+    });
+    router.push("/home");
+  });
 };
 </script>
 

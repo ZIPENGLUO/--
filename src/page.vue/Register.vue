@@ -35,6 +35,11 @@
 </template>
 <script lang="ts" setup>
 import { reactive, ref } from "vue";
+import { useRouter } from "vue-router";
+import { register } from "@/api/user";
+import { ElMessage } from "element-plus";
+
+const router = useRouter();
 const submitFormRef = ref(null);
 const formData = ref({
   username: "",
@@ -78,13 +83,19 @@ const rules = reactive({
 });
 const submit = async (formEl: any) => {
   if (!formEl) return;
-  formEl.validate(async (valid: boolean) => {
-    if (valid) {
-      console.log("表单校验通过，正在注册...");
-    } else {
-      console.log("表单校验未通过，正在注册...");
+  formEl.validate((valid: boolean) => {
+    if (!valid) {
       return false;
     }
+    register(formData.value).then(({ data }: any) => {
+      console.log(data);
+      if (!data) {
+        ElMessage.success("注册成功");
+        router.push("/auth/login");
+        return;
+      }
+      ElMessage.error(data.message);
+    });
   });
 };
 </script>
