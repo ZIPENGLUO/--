@@ -109,6 +109,9 @@ const handleLogout = () => {
     color: white;
     padding: 15px 0;
     margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     .footer-bottom {
       max-width: 1200px;
       margin: 0 auto;
