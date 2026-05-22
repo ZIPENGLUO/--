@@ -11,6 +11,50 @@
           <span>在线服务中</span>
         </div>
       </div>
+      <div class="session-history">
+        <h4 class="session-title">会话列表</h4>
+        <div class="session-list">
+          <div
+            class="session-item"
+            v-for="session in sessionList"
+            :key="session.id"
+            @click="handleSessionClick(session)"
+          >
+            <div class="session-info">
+              <div class="session-title">
+                <span>{{ session.sessionTitle }}</span>
+                <div class="session-meta">
+                  <span>{{ session.startedAt }}</span>
+                </div>
+                <div class="session-preview">
+                  <span>{{ session.lastMessageContent || 0 }}</span>
+                </div>
+                <div class="session-stats">
+                  <span>
+                    <el-icon>
+                      <ChatRound />
+                    </el-icon>
+                    {{ session.messageCount || 0 }}
+                  </span>
+                  <span>
+                    <el-icon>
+                      <Clock />
+                    </el-icon>
+                    {{ session.durationMinutes || 0 }}
+                  </span>
+                </div>
+              </div>
+              <div class="session-actions">
+                <el-button text @click.stop="handleDeleteSession(session.id)" title="删除" type="danger">
+                  <el-icon>
+                    <Delete />
+                  </el-icon>
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="chat-main">
       <div class="chat-header">
@@ -29,7 +73,7 @@
           </el-icon>
         </el-button>
       </div>
-      <!--聊天消息区域-->
+      <!--问候语-->
       <div class="chat-messages">
         <div class="message-item ai-message" v-if="message.length === 0">
           <div class="message-avatar">
@@ -40,6 +84,18 @@
               <p>您好, 我是心屿AI, 很高兴能和您聊天, 请告诉我,今天感觉怎么样? 有什么需要分享的吗?</p>
             </div>
             <div class="message-time">刚刚</div>
+          </div>
+        </div>
+        <!-- 聊天消息区域 -->
+        <div
+          class="message-item"
+          v-for="msg in message"
+          :key="msg.id"
+          :class="msg.senderType === 1 ? 'user-message' : 'ai-message'"
+        >
+          <div class="message-avatar">
+            <el-image v-if="msg.senderType === 1" :src="user" alt="用户" style="width: 16px; height: 16px"></el-image>
+            <el-image v-else :src="robot" alt="AI助手" style="width: 16px; height: 16px"></el-image>
           </div>
         </div>
       </div>
@@ -58,7 +114,9 @@
           ></el-input>
         </div>
         <el-button @click="sendMessage" type="primary" class="send-btn">
-          <el-icon><promotion /></el-icon>
+          <el-icon>
+            <promotion />
+          </el-icon>
         </el-button>
       </div>
     </div>
@@ -67,10 +125,13 @@
 
 <script setup>
 import { ref } from "vue";
-import { startSession } from "@/api/user";
+import { startSession, getSessionList, deleteSession, getConversationDetail } from "@/api/user";
+import { onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 const robot = new URL("@/assets/robot-fill.png", import.meta.url).href;
 const heart = new URL("@/assets/like.png", import.meta.url).href;
+const user = new URL("@/assets/users.png", import.meta.url).href;
 
 //新建会话
 const createNewSession = () => {
@@ -89,10 +150,13 @@ const inputMessage = ref("");
 const currentSession = ref(null);
 //用户是否输入
 const isAityping = ref(false);
+//用户会话列表
+const sessionList = ref([]);
 //定义键盘enter事件
 const handleKeydown = (e) => {
-  if (e.key === "enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
+    sendMessage();
   }
 };
 
@@ -136,10 +200,52 @@ const startNewSession = async (msg) => {
     //如果是正式会话，则将当前会话赋值给新会话
     currentSession.value = sessionData;
   }
+  getSession();
 };
 
+const getSession = async () => {
+  const res = await getSessionList({
+    current: 1,
+    size: 10,
+  });
+  sessionList.value = res.records;
+  console.log(res.records);
+};
+
+//删除会话
+const handleDeleteSession = async (sessionId) => {
+  try {
+    await ElMessageBox.confirm("确定要删除该会话吗？此操作不可逆！", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+    await deleteSession(sessionId);
+    ElMessage.success("删除成功");
+
+    // 如果当前选中的是正在被删除的会话，重置当前会话和消息
+    if (
+      currentSession.value &&
+      (currentSession.value.id === sessionId || currentSession.value.sessionId === sessionId)
+    ) {
+      createNewSession();
+    }
+
+    getSession();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("删除失败:", error);
+      ElMessage.error("删除失败");
+    }
+  }
+};
+const handleSessionClick = async (session) => {
+  const res = await getConversationDetail(session.id);
+  message.value = res;
+};
 onMounted(() => {
   createNewSession();
+  getSession();
 });
 </script>
 
@@ -151,8 +257,10 @@ onMounted(() => {
   display: flex;
   gap: 24px;
   padding: 20px;
+
   .sidebar {
     width: 320px;
+
     .ai-assistant-info {
       margin-right: 20px;
       margin-bottom: 20px;
@@ -165,6 +273,7 @@ onMounted(() => {
       border: 1px solid rgba(73, 70, 68, 0.08);
       backdrop-filter: blur(10px);
       transition: all 0.3s ease;
+
       .breathing-circle {
         width: 60px;
         height: 60px;
@@ -178,6 +287,7 @@ onMounted(() => {
         box-shadow: 0 6px 24px rgba(123, 123, 123, 0.25);
         position: relative;
       }
+
       .assistant-name {
         font-size: 16px;
         font-weight: 700;
@@ -188,6 +298,7 @@ onMounted(() => {
         background-clip: text;
         margin: 0 0 12px;
       }
+
       .online-status {
         display: flex;
         align-items: center;
@@ -195,6 +306,7 @@ onMounted(() => {
         color: #059669;
         font-size: 12px;
         font-weight: 600;
+
         .status-dot {
           width: 8px;
           height: 8px;
@@ -206,6 +318,7 @@ onMounted(() => {
         }
       }
     }
+
     .session-history {
       background: white;
       border-radius: 16px;
@@ -215,6 +328,7 @@ onMounted(() => {
       min-height: 250px;
       display: flex;
       flex-direction: column;
+
       .section-title {
         font-size: 16px;
         font-weight: 600;
@@ -224,11 +338,13 @@ onMounted(() => {
         align-items: center;
         justify-content: space-between;
       }
+
       .session-list {
         overflow-y: auto;
         max-height: 200px;
         scrollbar-width: thin;
         scrollbar-color: rgba(64, 150, 255, 0.3) transparent;
+
         .session-item {
           position: relative;
           display: flex;
@@ -240,16 +356,20 @@ onMounted(() => {
           cursor: pointer;
           transition: all 0.3s ease;
           border: 2px solid transparent;
+
           &:hover {
             background: #f8f9ff;
             border-color: #e6f0ff;
           }
+
           &.active {
             background: #e6f0ff;
             border-color: #4096ff;
           }
+
           .session-info {
             flex: 1;
+
             .session-title {
               font-weight: 500;
               font-size: 14px;
@@ -258,16 +378,19 @@ onMounted(() => {
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
+
               .session-meta {
                 display: flex;
                 align-items: center;
                 gap: 8px;
                 margin-bottom: 6px;
+
                 .session-time {
                   font-size: 12px;
                   color: #999;
                 }
               }
+
               .session-preview {
                 width: 200px;
                 font-size: 12px;
@@ -277,10 +400,12 @@ onMounted(() => {
                 overflow: hidden;
                 text-overflow: ellipsis;
               }
+
               .session-stats {
                 display: flex;
                 align-items: center;
                 gap: 12px;
+
                 span {
                   font-size: 12px;
                   color: #999;
@@ -290,6 +415,7 @@ onMounted(() => {
                 }
               }
             }
+
             .session-actions {
               position: absolute;
               top: 10px;
@@ -297,6 +423,7 @@ onMounted(() => {
             }
           }
         }
+
         .no-sessions-text {
           text-align: center;
           font-size: 14px;
@@ -304,6 +431,7 @@ onMounted(() => {
         }
       }
     }
+
     .emotion-garden {
       background: linear-gradient(135deg, #fef9e7 0%, #fcf4e6 50%, #f6f0e8 100%);
       border-radius: 20px;
@@ -322,6 +450,7 @@ onMounted(() => {
         margin-bottom: 20px;
         position: relative;
         z-index: 2;
+
         .garden-title {
           display: flex;
           align-items: center;
@@ -331,6 +460,7 @@ onMounted(() => {
           color: #8b4513;
         }
       }
+
       .emotion-info {
         margin: 0 auto;
         width: 80px;
@@ -345,28 +475,34 @@ onMounted(() => {
         border: 2px solid rgba(255, 255, 255, 0.8);
         background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
         color: #fff;
+
         .emotion-name {
           font-size: 15px;
           font-weight: 600;
           line-height: 1;
           margin-bottom: 2px;
         }
+
         .emotion-score {
           font-size: 14px;
           font-weight: 700;
           opacity: 0.9;
         }
       }
+
       .warm-tips {
         text-align: center;
         margin-bottom: 16px;
+
         .emotion-status-text {
           margin-bottom: 12px;
+
           .status-label {
             font-size: 14px;
             color: #8b7355;
             margin-right: 8px;
           }
+
           .status-emotion {
             font-size: 16px;
             font-weight: 600;
@@ -375,21 +511,25 @@ onMounted(() => {
             display: inline-block;
           }
         }
+
         .emotion-intensity {
           margin-bottom: 16px;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 8px;
+
           .intensity-dots {
             display: flex;
             gap: 4px;
+
             .dot {
               width: 8px;
               height: 8px;
               border-radius: 50%;
               background: #e0e0e0;
               transition: all 0.3s ease;
+
               &.active {
                 background: linear-gradient(135deg, #ff9a9e, #fecfef);
                 transform: scale(1.2);
@@ -397,12 +537,14 @@ onMounted(() => {
               }
             }
           }
+
           .intensity-text {
             font-size: 12px;
             color: #8b7355;
             font-weight: 500;
           }
         }
+
         .warm-suggestion {
           background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.8));
           border-radius: 16px;
@@ -413,20 +555,24 @@ onMounted(() => {
           gap: 10px;
           border: 1px solid rgba(255, 255, 255, 0.6);
           box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+
           .suggestion-icon {
             font-size: 20px;
             flex-shrink: 0;
             margin-top: 2px;
           }
+
           .suggestion-content {
             text-align: left;
             flex: 1;
+
             .suggestion-title {
               font-size: 14px;
               font-weight: 600;
               color: #8b7355;
               margin-bottom: 6px;
             }
+
             .suggestion-text {
               font-size: 13px;
               color: #6b5b47;
@@ -434,8 +580,10 @@ onMounted(() => {
             }
           }
         }
+
         .healing-actions {
           margin-bottom: 16px;
+
           .actions-title {
             display: flex;
             align-items: center;
@@ -446,10 +594,12 @@ onMounted(() => {
             color: #8b7355;
             margin-bottom: 16px;
           }
+
           .actions-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
+
             .action-item {
               background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
               border-radius: 12px;
@@ -460,11 +610,13 @@ onMounted(() => {
               border: 1px solid rgba(255, 255, 255, 0.5);
               box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
               text-align: left;
+
               .action-icon {
                 font-size: 14px;
                 color: #ffd700;
                 flex-shrink: 0;
               }
+
               .action-text {
                 font-size: 12px;
                 color: #6b5b47;
@@ -474,6 +626,7 @@ onMounted(() => {
             }
           }
         }
+
         .risk-notice {
           background: linear-gradient(135deg, #fff9e6, #ffeaa7);
           border-radius: 16px;
@@ -483,19 +636,23 @@ onMounted(() => {
           gap: 12px;
           border: 1px solid rgba(82, 82, 81, 0.6);
           box-shadow: 0 6px 20px rgba(65, 64, 62, 0.3);
+
           .notice-icon {
             font-size: 20px;
             flex-shrink: 0;
             margin-top: 2px;
           }
+
           .notice-content {
             flex: 1;
+
             .notice-title {
               font-size: 14px;
               font-weight: 600;
               color: #5f5d5b;
               margin-bottom: 6px;
             }
+
             .notice-text {
               font-size: 13px;
               color: #4b4945;
@@ -506,6 +663,7 @@ onMounted(() => {
       }
     }
   }
+
   .chat-main {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 252, 250, 0.98) 100%);
     border-radius: 20px;
@@ -518,6 +676,7 @@ onMounted(() => {
     flex-direction: column;
     overflow: hidden;
     flex: 1;
+
     .chat-header {
       background: linear-gradient(135deg, #a7a6a6 0%, #555454 100%);
       color: white;
@@ -527,9 +686,11 @@ onMounted(() => {
       justify-content: space-between;
       position: relative;
       flex-shrink: 0;
+
       .header-left {
         display: flex;
         align-items: center;
+
         .chat-avatar {
           width: 48px;
           height: 48px;
@@ -543,18 +704,21 @@ onMounted(() => {
           position: relative;
           z-index: 1;
         }
+
         .chat-info {
           h2 {
             font-size: 20px;
             font-weight: 700;
             margin-bottom: 4px;
           }
+
           p {
             font-size: 14px;
           }
         }
       }
     }
+
     .chat-messages {
       flex: 1;
       overflow-y: auto;
@@ -567,10 +731,12 @@ onMounted(() => {
       max-height: calc(100vh - 200px);
       scrollbar-width: thin;
       scrollbar-color: rgba(213, 213, 213, 0.3) transparent;
+
       .message-item {
         display: flex;
         align-items: flex-start;
         gap: 12px;
+
         .message-avatar {
           width: 32px;
           height: 32px;
@@ -582,20 +748,24 @@ onMounted(() => {
           color: white;
           flex-shrink: 0;
         }
+
         &.ai-message {
           .message-avatar {
             background: linear-gradient(135deg, #4c4c4b, #444444);
             box-shadow: 0 4px 12px rgba(114, 114, 113, 0.3);
           }
         }
+
         &.user-message {
           .message-avatar {
             background: linear-gradient(135deg, #6b7280, #4b5563);
             box-shadow: 0 4px 12px rgba(107, 111, 118, 0.3);
           }
         }
+
         .message-content {
           max-width: 70%;
+
           .message-bubble {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 252, 248, 0.95) 100%);
             border-radius: 16px;
@@ -604,24 +774,29 @@ onMounted(() => {
             animation: fadeInUp 0.4s ease-out;
             border: 1px solid rgba(109, 107, 105, 0.1);
             box-shadow: 0 4px 16px rgba(144, 141, 139, 0.05);
+
             .typing-indicator {
               display: flex;
               gap: 4px;
               padding: 8px 0;
+
               .typing-dot {
                 width: 8px;
                 height: 8px;
                 background: #ccc;
                 border-radius: 50%;
                 animation: typing 1.5s ease-in-out infinite;
+
                 &:nth-child(2) {
                   animation-delay: 0.2s;
                 }
+
                 &:nth-child(3) {
                   animation-delay: 0.4s;
                 }
               }
             }
+
             /* 错误消息样式 */
             .error-message {
               background: linear-gradient(135deg, #fef2f2 0%, #fecaca 100%);
@@ -635,6 +810,7 @@ onMounted(() => {
               gap: 8px;
             }
           }
+
           .message-time {
             font-size: 12px;
             color: #999;
@@ -643,6 +819,7 @@ onMounted(() => {
         }
       }
     }
+
     .chat-input {
       border-top: 1px solid rgba(251, 146, 60, 0.1);
       padding: 20px 24px;
@@ -652,9 +829,11 @@ onMounted(() => {
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 252, 248, 0.7) 100%);
       backdrop-filter: blur(10px);
       flex-shrink: 0;
+
       .input-container {
         flex: 1;
       }
+
       .input-footer {
         display: flex;
         justify-content: space-between;
@@ -663,6 +842,7 @@ onMounted(() => {
         color: #78716c;
         font-weight: 500;
       }
+
       .send-btn {
         height: 60px;
         width: 60px;
