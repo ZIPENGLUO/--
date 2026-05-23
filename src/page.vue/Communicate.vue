@@ -75,7 +75,7 @@
       </div>
       <!--问候语-->
       <div class="chat-messages">
-        <div class="message-item ai-message" v-if="message.length === 0">
+        <div class="message-item ai-message" v-if="messageList.length === 0">
           <div class="message-avatar">
             <el-image :src="robot" alt="AI助手" style="width: 16px; height: 16px"></el-image>
           </div>
@@ -89,7 +89,7 @@
         <!-- 聊天消息区域 -->
         <div
           class="message-item"
-          v-for="msg in message"
+          v-for="msg in messageList"
           :key="msg.id"
           :class="msg.senderType === 1 ? 'user-message' : 'ai-message'"
         >
@@ -99,7 +99,7 @@
           </div>
           <div class="message-content">
             <div class="message-bubble">
-              <div v-if="msg.senderType === 2 && isTyping && !msg.content" class="typing-indicator">
+              <div v-if="msg.senderType === 2 && isAityping && !msg.content" class="typing-indicator">
                 <div class="typing-dot"></div>
                 <div class="typing-dot"></div>
                 <div class="typing-dot"></div>
@@ -114,7 +114,7 @@
               />
               <div v-else-if="msg.senderType === 1" v-html="formatContent(msg.content)"></div>
             </div>
-            <div class="message-time">{{ msg.senderType === 2 && isTyping ? "AI正在输入..." : msg.sendTime }}</div>
+            <div class="message-time">{{ msg.senderType === 2 && isAityping ? "AI正在输入..." : msg.sendTime }}</div>
           </div>
         </div>
       </div>
@@ -130,7 +130,11 @@
             clearable
             @keydown.enter="handleKeydown"
             class="message-input"
-          ></el-input>
+          />
+          <div class="input-footer">
+            <span>按Enter键发送,Shift+Enter换行</span>
+            <span>{{ inputMessage.length }}/500</span>
+          </div>
         </div>
         <el-button @click="sendMessage" type="primary" class="send-btn">
           <el-icon>
@@ -148,6 +152,7 @@ import { startSession, getSessionList, deleteSession, getConversationDetail } fr
 import { onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
+import { fetchEventSource } from "@microsoft/fetch-event-source";
 
 const robot = new URL("@/assets/robot-fill.png", import.meta.url).href;
 const heart = new URL("@/assets/like.png", import.meta.url).href;
@@ -161,9 +166,10 @@ const createNewSession = () => {
     sessionTitle: "新对话",
   };
   currentSession.value = newSession;
+  messageList.value = [];
 };
 //对话消息
-const message = ref([]);
+const messageList = ref([]);
 //用户输入框内容
 const inputMessage = ref("");
 //当前会话
@@ -194,9 +200,17 @@ const sendMessage = () => {
   //如果没有会话或是临时会话，则先创建一个新的会话
   if (currentSession.value?.status === "TEMP") {
     startNewSession(msg);
+  } else {
+    messageList.value.push({
+      id: Date.now(),
+      senderType: 1,
+      content: msg,
+      sendTime: new Date().toLocaleTimeString(),
+    });
+    startAiResponse(currentSession.value.sessionId, msg);
   }
 };
-
+//开始新会话
 const startNewSession = async (msg) => {
   const sessionParams = {
     initialMessage: msg,
@@ -221,6 +235,77 @@ const startNewSession = async (msg) => {
     currentSession.value = sessionData;
   }
   getSession();
+  //开始流式对话
+  startAiResponse(currentSession.value.sessionId, msg);
+};
+
+const startAiResponse = (sessionId, msg) => {
+  if (isAityping.value) {
+    ElMessage.error("请稍等片刻，AI正在回复中");
+    return;
+  }
+  isAityping.value = true;
+  const aimMssage = {
+    id: `ai_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    senderType: 2,
+    content: "",
+    creatAt: new Date().toISOString(),
+  };
+  messageList.value.push(aimMssage);
+  //调用流式接口
+  const ctrl = new AbortController(); //js中用于流式请求中断
+  fetchEventSource("/api/psychological-chat/stream", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Token: localStorage.getItem("token"),
+      Accept: "text/event-stream",
+    },
+    body: JSON.stringify({
+      sessionId,
+      userMessage: msg,
+    }),
+    signal: ctrl.signal, //用于随时终止请求
+    onopen(response) {
+      if (response.headers.get("content-type") !== "text/event-stream") {
+        throw new Error("服务器返回非流逝数据");
+      }
+    },
+    onmessage(event) {
+      const raw = event.data.trim();
+      if (!raw) return;
+      const eventName = event.event;
+      //当前会话的AI消息
+      //const aiMessage=messageList.value.find((msg)=>msg.id===aimMssage.id)
+      const aiMessage = messageList.value[messageList.value.length - 1];
+      if (eventName === "done") {
+        isAityping.value = false;
+        ctrl.abort();
+        return;
+      }
+      const payload = JSON.parse(raw);
+      const ok = String(payload.code) === "200";
+      if (ok && payload.data && payload.data.content) {
+        aiMessage.content += payload.data.content;
+      } else if (!ok) {
+        handleError(payload.message || "发生未知错误");
+      }
+    },
+    onerror: (err) => {
+      handleError(err || "AI回复失败，请稍后重试");
+      throw err;
+    },
+    onclose() {},
+  });
+};
+
+const handleError = (error) => {
+  const aiMessage = messageList.value[messageList.value.length - 1];
+  if (aiMessage) {
+    aiMessage.content += `\n\n**[对话异常]**${error}`;
+  }
+  isAityping.value = false;
+  ElMessage.error("AI回复失败，请稍后重试");
 };
 
 const getSession = async () => {
@@ -261,7 +346,14 @@ const handleDeleteSession = async (sessionId) => {
 };
 const handleSessionClick = async (session) => {
   const res = await getConversationDetail(session.id);
-  message.value = res;
+  messageList.value = res;
+  //更新当前会话对象数据
+  const sessionData = {
+    sessionId: "session_" + session.id,
+    status: "ACTIVE",
+    sessionTitle: session.sessionTitle,
+  };
+  currentSession.value = sessionData;
 };
 //格式化用户消息
 const formatContent = (content) => {
@@ -875,7 +967,7 @@ onMounted(() => {
         border-radius: 16px;
         background: linear-gradient(135deg, #a3a2a2 0%, #a1a09f 100%) !important;
         border: none !important;
-        box-shadow: 0 6px 20px rgba(251, 146, 60, 0.25);
+        box-shadow: 0 6px 20px rgba(66, 64, 62, 0.25);
         transition: all 0.3s ease;
       }
     }
