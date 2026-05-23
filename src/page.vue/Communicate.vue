@@ -97,6 +97,25 @@
             <el-image v-if="msg.senderType === 1" :src="user" alt="用户" style="width: 16px; height: 16px"></el-image>
             <el-image v-else :src="robot" alt="AI助手" style="width: 16px; height: 16px"></el-image>
           </div>
+          <div class="message-content">
+            <div class="message-bubble">
+              <div v-if="msg.senderType === 2 && isTyping && !msg.content" class="typing-indicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+              </div>
+              <div v-else-if="msg.isError" class="error-message">
+                {{ msg.content }}
+              </div>
+              <MarkdownRenderer
+                v-else-if="msg.senderType === 2 && !msg.isError"
+                :content="msg.content"
+                :is-ai-message="true"
+              />
+              <div v-else-if="msg.senderType === 1" v-html="formatContent(msg.content)"></div>
+            </div>
+            <div class="message-time">{{ msg.senderType === 2 && isTyping ? "AI正在输入..." : msg.sendTime }}</div>
+          </div>
         </div>
       </div>
       <!--对话消息输入框-->
@@ -128,6 +147,7 @@ import { ref } from "vue";
 import { startSession, getSessionList, deleteSession, getConversationDetail } from "@/api/user";
 import { onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
 
 const robot = new URL("@/assets/robot-fill.png", import.meta.url).href;
 const heart = new URL("@/assets/like.png", import.meta.url).href;
@@ -243,6 +263,12 @@ const handleSessionClick = async (session) => {
   const res = await getConversationDetail(session.id);
   message.value = res;
 };
+//格式化用户消息
+const formatContent = (content) => {
+  if (!content) return "";
+  return content.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+};
+
 onMounted(() => {
   createNewSession();
   getSession();
