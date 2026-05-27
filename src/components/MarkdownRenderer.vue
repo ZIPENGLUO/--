@@ -4,70 +4,70 @@
   </div>
 </template>
 
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import { computed } from "vue";
 
 const props = defineProps({
   content: {
     type: String,
-    required: true
+    required: true,
   },
   isAiMessage: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
 
 // 简单的Markdown渲染器
 const renderedContent = computed(() => {
-  let html = props.content
+  let html = props.content;
 
   // 转义HTML标签（防止XSS）
-  html = html.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  html = html.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // 处理代码块（```）
   html = html.replace(/```(\w+)?\n([\s\S]*?)\n```/g, (match, lang, code) => {
-    return `<pre class="code-block"><code class="language-${lang || 'text'}">${code.trim()}</code></pre>`
-  })
+    return `<pre class="code-block"><code class="language-${lang || "text"}">${code.trim()}</code></pre>`;
+  });
 
   // 处理行内代码（`）
-  html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+  html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
   // 处理粗体（**）
-  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+  html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
 
   // 处理斜体（*）
-  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>')
+  html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
 
   // 处理标题
-  html = html.replace(/^### (.*$)/gm, '<h3>$1</h3>')
-  html = html.replace(/^## (.*$)/gm, '<h2>$1</h2>')
-  html = html.replace(/^# (.*$)/gm, '<h1>$1</h1>')
+  html = html.replace(/^### (.*$)/gm, "<h3>$1</h3>");
+  html = html.replace(/^## (.*$)/gm, "<h2>$1</h2>");
+  html = html.replace(/^# (.*$)/gm, "<h1>$1</h1>");
 
   // 处理链接
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
   // 处理无序列表
-  html = html.replace(/^- (.*)$/gm, '<li>$1</li>')
-  html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+  html = html.replace(/^- (.*)$/gm, "<li>$1</li>");
+  html = html.replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>");
 
   // 处理有序列表
-  html = html.replace(/^\d+\. (.*)$/gm, '<li>$1</li>')
+  html = html.replace(/^\d+\. (.*)$/gm, "<li>$1</li>");
 
   // 处理引用
-  html = html.replace(/^> (.*)$/gm, '<blockquote>$1</blockquote>')
+  html = html.replace(/^> (.*)$/gm, "<blockquote>$1</blockquote>");
 
   // 处理分割线
-  html = html.replace(/^---$/gm, '<hr>')
+  html = html.replace(/^---$/gm, "<hr>");
 
   // 处理换行
-  html = html.replace(/\n/g, '<br>')
+  html = html.replace(/\n/g, "<br>");
 
   // 清理多余的br标签
-  html = html.replace(/<br><br>/g, '<br>')
+  html = html.replace(/<br><br>/g, "<br>");
 
-  return html
-})
+  return html;
+});
 </script>
 
 <style scoped>
@@ -140,7 +140,7 @@ const renderedContent = computed(() => {
   background: #f3f4f6;
   padding: 0.2em 0.4em;
   border-radius: 0.25em;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
   font-size: 0.85em;
   color: #e11d48;
 }
@@ -157,7 +157,7 @@ const renderedContent = computed(() => {
   border-radius: 0.5em;
   overflow-x: auto;
   margin: 1em 0;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
   font-size: 0.85em;
   line-height: 1.4;
 }
@@ -201,8 +201,3 @@ const renderedContent = computed(() => {
   color: #6b7280;
 }
 </style>
-
-
-
-
-

@@ -11,6 +11,56 @@
           <span>在线服务中</span>
         </div>
       </div>
+      <div class="emotion-garden">
+        <div class="garden-header">
+          <div class="garden-title">情绪花园</div>
+        </div>
+        <div class="emotion-info">
+          <div class="emotion-name">{{ currentEmotion.primaryEmotion }}</div>
+          <div class="emotion-score">{{ currentEmotion.emotionScore }}</div>
+        </div>
+        <div class="warm-tips">
+          <div class="emotion-status-text">
+            <span class="status-label">当前情绪:</span>
+            <span class="status-emotion">{{ currentEmotion.isNegative ? "需要关注" : "很不错" }}</span>
+          </div>
+          <div class="emotion-intensity">
+            <span class="intensity-dots">
+              <span
+                v-for="dot in 3"
+                :key="dot"
+                class="dot"
+                :class="{ active: getIntensityClass(currentEmotion.emotionScore) >= dot }"
+              ></span>
+              <span class="intensity-text">{{ getRiskText(currentEmotion.riskLevel) }}</span>
+            </span>
+          </div>
+          <!--建议卡片-->
+          <div class="warm-suggestion" v-if="currentEmotion.suggestion">
+            <div class="suggestion-icon">💝</div>
+            <div class="suggestion-content">
+              <div class="suggestion-title">给你的小建议</div>
+              <div class="suggestion-text">{{ currentEmotion.suggestion }}</div>
+            </div>
+          </div>
+          <div class="healing-actions" v-if="currentEmotion.improvementSessions?.length > 0">
+            <div class="actions-title">推荐活动</div>
+            <div class="actions-list">
+              <div class="action-item" v-for="action in currentEmotion.improvementSessions" key="action">
+                <div class="action-icon">✨</div>
+                <div class="action-text">{{ action }}</div>
+              </div>
+            </div>
+            <div class="risk-notice" v-if="currentEmotion.isNegative && currentEmotion.riskLevel > 1">
+              <div class="notice-icon">🤗</div>
+              <div class="notice-content">
+                <div class="notice-title">温馨提示</div>
+                <div class="notice-text">{{ currentEmotion.riskDescription }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="session-history">
         <h4 class="session-title">会话列表</h4>
         <div class="session-list">
@@ -64,7 +114,7 @@
           </div>
           <div class="chat-info">
             <h2>心屿AI</h2>
-            <span>您贴心的心理AI助手</span>
+            <p>您贴心的心理AI助手</p>
           </div>
         </div>
         <el-button circle @click="createNewSession" title="新建对话">
@@ -146,9 +196,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
-import { startSession, getSessionList, deleteSession, getConversationDetail } from "@/api/user";
+import { startSession, getSessionList, deleteSession, getConversationDetail, getSessionEmotion } from "@/api/user";
 import { onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
@@ -169,17 +219,53 @@ const createNewSession = () => {
   messageList.value = [];
 };
 //对话消息
-const messageList = ref([]);
+const messageList = ref<any[]>([]);
 //用户输入框内容
 const inputMessage = ref("");
 //当前会话
-const currentSession = ref(null);
+const currentSession = ref<any>(null);
 //用户是否输入
 const isAityping = ref(false);
 //用户会话列表
-const sessionList = ref([]);
+const sessionList = ref<any[]>([]);
+//情绪花园
+const currentEmotion = ref<any>({
+  primaryEmotion: "平静",
+  emotionScore: 50,
+  isNegative: false,
+  riskLevel: 0,
+  suggestion: "情绪状态平稳",
+  improvementSessions: [],
+  riskDescription: "情绪需要关注",
+});
+const loadSessionEmotion = async (sessionId: any) => {
+  const id = sessionId.toString().startsWith("session_") ? sessionId : `session_${sessionId}`;
+  const res = await getSessionEmotion(id);
+  currentEmotion.value = res;
+};
+const getIntensityClass = (score: number) => {
+  if (score >= 61) {
+    return 3;
+  }
+  if (score >= 31) {
+    return 2;
+  }
+  return 1;
+};
+const getRiskText = (riskLevel: number) => {
+  switch (riskLevel) {
+    case 0:
+      return "正常";
+    case 1:
+      return "关注";
+    case 2:
+      return "预警";
+    default:
+      return "正常";
+  }
+};
 //定义键盘enter事件
-const handleKeydown = (e) => {
+const handleKeydown = (e: any) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     sendMessage();
@@ -211,8 +297,8 @@ const sendMessage = () => {
   }
 };
 //开始新会话
-const startNewSession = async (msg) => {
-  const sessionParams = {
+const startNewSession = async (msg: string) => {
+  const sessionParams: any = {
     initialMessage: msg,
   };
   if (currentSession.value.sessionTitle === "新对话") {
@@ -220,7 +306,7 @@ const startNewSession = async (msg) => {
   } else {
     sessionParams.sessionTitle = currentSession.value.sessionTitle;
   }
-  const response = await startSession(sessionParams);
+  const response: any = await startSession(sessionParams);
   //将接口返回的数据赋值给当前会话
   const sessionData = {
     sessionId: response.sessionId,
@@ -239,7 +325,7 @@ const startNewSession = async (msg) => {
   startAiResponse(currentSession.value.sessionId, msg);
 };
 
-const startAiResponse = (sessionId, msg) => {
+const startAiResponse = (sessionId: any, msg: string) => {
   if (isAityping.value) {
     ElMessage.error("请稍等片刻，AI正在回复中");
     return;
@@ -258,7 +344,7 @@ const startAiResponse = (sessionId, msg) => {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Token: localStorage.getItem("token"),
+      Token: localStorage.getItem("token") || "",
       Accept: "text/event-stream",
     },
     body: JSON.stringify({
@@ -266,7 +352,7 @@ const startAiResponse = (sessionId, msg) => {
       userMessage: msg,
     }),
     signal: ctrl.signal, //用于随时终止请求
-    onopen(response) {
+    async onopen(response: any) {
       if (response.headers.get("content-type") !== "text/event-stream") {
         throw new Error("服务器返回非流逝数据");
       }
@@ -281,6 +367,8 @@ const startAiResponse = (sessionId, msg) => {
       if (eventName === "done") {
         isAityping.value = false;
         ctrl.abort();
+        //加载情绪花园
+        loadSessionEmotion(currentSession.value.sessionId);
         return;
       }
       const payload = JSON.parse(raw);
@@ -295,11 +383,13 @@ const startAiResponse = (sessionId, msg) => {
       handleError(err || "AI回复失败，请稍后重试");
       throw err;
     },
-    onclose() {},
+    onclose() {
+      loadSessionEmotion(currentSession.value.sessionId);
+    },
   });
 };
 
-const handleError = (error) => {
+const handleError = (error: any) => {
   const aiMessage = messageList.value[messageList.value.length - 1];
   if (aiMessage) {
     aiMessage.content += `\n\n**[对话异常]**${error}`;
@@ -309,7 +399,7 @@ const handleError = (error) => {
 };
 
 const getSession = async () => {
-  const res = await getSessionList({
+  const res: any = await getSessionList({
     current: 1,
     size: 10,
   });
@@ -318,7 +408,7 @@ const getSession = async () => {
 };
 
 //删除会话
-const handleDeleteSession = async (sessionId) => {
+const handleDeleteSession = async (sessionId: any) => {
   try {
     await ElMessageBox.confirm("确定要删除该会话吗？此操作不可逆！", "提示", {
       confirmButtonText: "确定",
@@ -344,8 +434,8 @@ const handleDeleteSession = async (sessionId) => {
     }
   }
 };
-const handleSessionClick = async (session) => {
-  const res = await getConversationDetail(session.id);
+const handleSessionClick = async (session: any) => {
+  const res: any = await getConversationDetail(session.id);
   messageList.value = res;
   //更新当前会话对象数据
   const sessionData = {
@@ -353,10 +443,11 @@ const handleSessionClick = async (session) => {
     status: "ACTIVE",
     sessionTitle: session.sessionTitle,
   };
+  loadSessionEmotion(sessionData.sessionId);
   currentSession.value = sessionData;
 };
 //格式化用户消息
-const formatContent = (content) => {
+const formatContent = (content: string) => {
   if (!content) return "";
   return content.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
 };
@@ -380,7 +471,6 @@ onMounted(() => {
     width: 320px;
 
     .ai-assistant-info {
-      margin-right: 20px;
       margin-bottom: 20px;
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 252, 248, 0.95) 100%);
       border-radius: 16px;
@@ -794,7 +884,7 @@ onMounted(() => {
     flex-direction: column;
     overflow: hidden;
     flex: 1;
-
+    height: 772.4px;
     .chat-header {
       background: linear-gradient(135deg, #a7a6a6 0%, #555454 100%);
       color: white;
@@ -828,6 +918,7 @@ onMounted(() => {
             font-size: 20px;
             font-weight: 700;
             margin-bottom: 4px;
+            color: #fff;
           }
 
           p {
@@ -950,6 +1041,9 @@ onMounted(() => {
 
       .input-container {
         flex: 1;
+        .textarea {
+          border-radius: 40px;
+        }
       }
 
       .input-footer {
@@ -965,10 +1059,11 @@ onMounted(() => {
         height: 60px;
         width: 60px;
         border-radius: 16px;
-        background: linear-gradient(135deg, #a3a2a2 0%, #a1a09f 100%) !important;
+        background: linear-gradient(135deg, #28597c 0%, #31527a 100%) !important;
         border: none !important;
-        box-shadow: 0 6px 20px rgba(66, 64, 62, 0.25);
+        box-shadow: 0 6px 20px rgba(46, 68, 96, 0.25);
         transition: all 0.3s ease;
+        margin-bottom: 22px;
       }
     }
   }

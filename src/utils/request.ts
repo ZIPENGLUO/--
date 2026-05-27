@@ -32,7 +32,7 @@ request.interceptors.response.use(response => {
             ElMessage.error(data.msg || "登录过期，请重新登录")
             localStorage.removeItem('token')
             localStorage.removeItem('userInfo')
-            router.push('/login')
+            router.push('/auth/login')
         } else {
             ElMessage.error(data.msg || "登录过期")
             return Promise.reject("网络请求异常，请稍后重试")

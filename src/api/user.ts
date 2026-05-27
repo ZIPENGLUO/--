@@ -15,5 +15,20 @@ export function deleteSession(sessionId: string) {
 export function getConversationDetail(sessionId: string) {
   return request.get(`/psychological-chat/sessions/${sessionId}/messages`);
 }
+export function getSessionEmotion(sessionId: string) {
+  return request.get(`/psychological-chat/session/${sessionId}/emotion`);
+}
+export function submitDiary(data: any) {
+    return request.post("/emotion-diary",data)
+}
+export function getRecommendList(params: any) {
+    return request.get("/knowledge/article/page",{params})
+}
+export function getArticleList() {
+    return request.get("/article/list")
+}
+export function getKnowledgeDetail(articleId: string) {
+    return request.get(`/knowledge/article/${articleId}`)
+}
 
 

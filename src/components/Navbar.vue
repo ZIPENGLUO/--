@@ -35,7 +35,7 @@ const router = useRouter();
 const handleCollapse = () => {
   store.toggleCollapse();
 };
-const handleCommand = async (command: any) => {
+const handleCommand = async (command: string) => {
   if (command === "loginout") {
     try {
       await ElMessageBox.confirm("确定退出登录吗？", "提示", {

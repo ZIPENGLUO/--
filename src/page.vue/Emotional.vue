@@ -18,6 +18,7 @@
       <el-table-column label="生活指标" min-width="50">
         <template #default="scope">
           <div>睡眠:{{ scope.row.sleepQuality }}/5</div>
+          <div>压力:{{ scope.row.stressLevel }}/5</div>
         </template>
       </el-table-column>
       <el-table-column prop="emotionTriggers" label="情绪触发因素" min-width="40" />
@@ -32,7 +33,7 @@
     <el-dialog v-model="dialogVisible" title="详情" width="80%">
       <div class="detail-section" v-if="currentDetail">
         <h4>用户信息</h4>
-        <el-descriptions :column="2" border>
+        <el-descriptions :column="2" border:true>
           <el-descriptions-item label="用户名">{{ currentDetail.username }}</el-descriptions-item>
           <el-descriptions-item label="昵称">{{ currentDetail.nickname }}</el-descriptions-item>
           <el-descriptions-item label="用户ID">{{ currentDetail.userId }}</el-descriptions-item>
@@ -41,7 +42,7 @@
       </div>
       <div class="detail-section" v-if="currentDetail">
         <h4>情绪信息</h4>
-        <el-descriptions :column="2" border>
+        <el-descriptions :column="2" border:true>
           <el-descriptions-item label="情绪得分"
             ><el-rate v-model="currentDetail.moodScore" :max="10" disabled
           /></el-descriptions-item>
@@ -56,7 +57,7 @@
       </div>
       <div class="detail-section" v-if="currentDetail">
         <h4>日记内容</h4>
-        <el-descriptions :column="1" border>
+        <el-descriptions :column="1" border:true>
           <el-descriptions-item label="情绪触发因素">{{ currentDetail.emotionTriggers || "无" }}</el-descriptions-item>
           <el-descriptions-item label="日记内容">{{ currentDetail.diaryContent || "无" }}</el-descriptions-item>
         </el-descriptions>
@@ -64,7 +65,7 @@
       <div class="detail-section" v-if="aidata">
         <h4>AI分析</h4>
         <div class="ai-analysis-result">
-          <el-descriptions :column="2" border>
+          <el-descriptions :column="2" border:true>
             <el-descriptions-item label="主要情绪"
               ><el-tag :type="getEmotionTagType(aidata.primaryEmotion)">{{
                 aidata.primaryEmotion
@@ -109,7 +110,7 @@
           </div>
           <div class="detail-section">
             <h4>时间信息</h4>
-            <el-descriptions :column="2" border>
+            <el-descriptions :column="2" border:true>
               <el-descriptions-item label="记录时间">{{ currentDetail.createdAt }}</el-descriptions-item>
               <el-descriptions-item label="更新时间">{{ currentDetail.updatedAt }}</el-descriptions-item>
             </el-descriptions>

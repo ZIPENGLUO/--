@@ -7,8 +7,8 @@
         <p>与AI伙伴深入对话</p>
         <p>开启自我关怀之旅</p>
         <div class="btn-container">
-          <el-button>开始对话</el-button>
-          <el-button>记录心情</el-button>
+          <el-button @click="router.push('/Communicate')">开始对话</el-button>
+          <el-button @click="router.push('/EmotionDiary')">记录心情</el-button>
         </div>
       </div>
       <div class="logo">
@@ -19,6 +19,8 @@
 </template>
 
 <script lang="ts" setup>
+import router from "@/router";
+
 const logo = new URL("../assets/image.png", import.meta.url).href;
 </script>
 

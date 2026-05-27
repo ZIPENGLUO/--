@@ -77,17 +77,22 @@ const frontendRoutes = [
                 component: () => import('@/page.vue/Home.vue'),
             },
             {
-                path: 'consultation',
+                path: 'Communicate',
                 component: () => import('@/page.vue/Communicate.vue'),
 
             },
             {
-                path: 'emotional',
+                path: 'EmotionDiary',
                 component: () => import('@/page.vue/EmotionDiary.vue'),
             },
             {
                 path: 'knowledgebase',
                 component: () => import('@/page.vue/FrontendKonwledge.vue'),
+            },
+            {
+                path: 'knowledgebase/article/:id',
+                component: () => import('@/page.vue/ArticleDetail.vue'),
+                props:true
             }
         ]
     }
