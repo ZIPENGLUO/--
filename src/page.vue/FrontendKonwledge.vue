@@ -72,27 +72,29 @@ import { ref, reactive, onMounted } from "vue";
 import bookImg from "@/assets/book.png";
 import { getRecommendList } from "@/api/user";
 import { Histogram, Platform, Avatar, Timer } from "@element-plus/icons-vue";
-import { dayjs } from "element-plus";
 import { useRouter } from "vue-router";
+import { dayjs } from "element-plus";
+import type { ArticleList, ArticleItem } from "@/types";
 
 const router = useRouter();
 
 const defaultCover = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&auto=format&fit=crop&q=80";
 
-const recommendList: any = ref([]);
+const recommendList = ref<ArticleItem[]>([]);
 const pagination = reactive({
   currentPage: 1,
   size: 5,
   total: 0,
 });
-const articleList: any = ref([]);
+const articleList = ref<ArticleItem[]>([]);
+
 const getPageList = () => {
   const params = {
     sortField: "publishedAt",
     sortOrder: "desc",
     ...pagination,
   };
-  getRecommendList(params).then((res: any) => {
+  getRecommendList(params).then((res: ArticleList) => {
     articleList.value = res.records;
     pagination.total = res.total;
   });
@@ -104,10 +106,12 @@ const handleChange = (page: number) => {
   pagination.currentPage = page;
   getPageList();
 };
+
 //处理文章点击事件
-const handleArticleClick = (id: number) => {
+const handleArticleClick = (id: string | number) => {
   router.push(`/knowledgebase/article/${id}`);
 };
+
 onMounted(() => {
   getPageList();
   //获取推荐列表
@@ -118,7 +122,7 @@ onMounted(() => {
     size: 5,
   };
   //获取推荐列表
-  getRecommendList(params).then((res: any) => {
+  getRecommendList(params).then((res) => {
     recommendList.value = res.records;
   });
 });

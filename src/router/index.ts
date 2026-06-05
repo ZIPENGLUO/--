@@ -99,7 +99,15 @@ const frontendRoutes = [
 ]
 const router = createRouter({
     history: createWebHistory(),
-    routes: [...backendRoutes, ...frontendRoutes]
+    routes: [
+        ...backendRoutes,
+        ...frontendRoutes,
+        {
+            path: '/:pathMatch(.*)*',
+            name: 'NotFound',
+            component: () => import('@/page.vue/NotFound.vue')
+        }
+    ]
 })
 
 router.beforeEach((to, _from, next) => {

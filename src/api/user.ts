@@ -1,5 +1,5 @@
 import request from "@/utils/request";
-import type { ConsultationRecordMessage, CurrentEmotion, StartSessionResult,SessionList } from "@/types";
+import type { ConsultationRecordMessage, CurrentEmotion, StartSessionResult,SessionList, ArticleList } from "@/types";
 export function register(data: any) {
     return request.post("/user/add", data)
 }
@@ -21,8 +21,8 @@ export function getSessionEmotion(sessionId: string): Promise<CurrentEmotion> {
 export function submitDiary(data: any) {
     return request.post("/emotion-diary",data)
 }
-export function getRecommendList(params: any) {
-    return request.get("/knowledge/article/page",{params})
+export function getRecommendList(params: any): Promise<ArticleList> {
+    return request.get("/knowledge/article/page",{params}) as unknown as Promise<ArticleList>
 }
 export function getArticleList() {
     return request.get("/article/list")

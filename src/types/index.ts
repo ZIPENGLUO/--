@@ -305,6 +305,15 @@ export interface StartSessionResult {
   status: string;
   messageCount: number;
 }
+//frontendKnowledge
+export interface ArticleList {
+  records: ArticleItem[];
+  total: number;
+  size: number;
+  current: number;
+  pages: number;
+}
+  
   
   
   
