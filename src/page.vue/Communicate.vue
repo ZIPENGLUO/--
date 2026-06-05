@@ -164,7 +164,7 @@
               />
               <div v-else-if="msg.senderType === 1" v-html="formatContent(msg.content)"></div>
             </div>
-            <div class="message-time">{{ msg.senderType === 2 && isAityping ? "AI正在输入..." : msg.sendTime }}</div>
+            <div class="message-time">{{ msg.senderType === 2 && isAityping ? "AI正在输入..." : msg.createdAt }}</div>
           </div>
         </div>
       </div>
@@ -203,6 +203,7 @@ import { onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
+import type { SessionItem, ChatMessage, CurrentSession, CurrentEmotion, StartSessionResult } from "@/types";
 
 const robot = new URL("@/assets/robot-fill.png", import.meta.url).href;
 const heart = new URL("@/assets/like.png", import.meta.url).href;
@@ -218,18 +219,19 @@ const createNewSession = () => {
   currentSession.value = newSession;
   messageList.value = [];
 };
+
 //对话消息
-const messageList = ref<any[]>([]);
+const messageList = ref<ChatMessage[]>([]);
 //用户输入框内容
 const inputMessage = ref("");
 //当前会话
-const currentSession = ref<any>(null);
+const currentSession = ref<CurrentSession | null>(null);
 //用户是否输入
 const isAityping = ref(false);
 //用户会话列表
-const sessionList = ref<any[]>([]);
+const sessionList = ref<SessionItem[]>([]);
 //情绪花园
-const currentEmotion = ref<any>({
+const currentEmotion = ref<CurrentEmotion>({
   primaryEmotion: "平静",
   emotionScore: 50,
   isNegative: false,
@@ -238,7 +240,7 @@ const currentEmotion = ref<any>({
   improvementSessions: [],
   riskDescription: "情绪需要关注",
 });
-const loadSessionEmotion = async (sessionId: any) => {
+const loadSessionEmotion = async (sessionId: string) => {
   const id = sessionId.toString().startsWith("session_") ? sessionId : `session_${sessionId}`;
   const res = await getSessionEmotion(id);
   currentEmotion.value = res;
@@ -265,7 +267,8 @@ const getRiskText = (riskLevel: number) => {
   }
 };
 //定义键盘enter事件
-const handleKeydown = (e: any) => {
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     sendMessage();
@@ -275,38 +278,41 @@ const handleKeydown = (e: any) => {
 //用户发送消息
 const sendMessage = () => {
   if (!inputMessage.value.trim()) return;
-
   if (isAityping.value) {
     ElMessage.error("请稍等片刻，AI正在回复中");
     return;
   }
+  if (!currentSession.value) return;
   //置空对话框
   const msg = inputMessage.value.trim();
   inputMessage.value = "";
   //如果没有会话或是临时会话，则先创建一个新的会话
-  if (currentSession.value?.status === "TEMP") {
+  if (currentSession.value.status === "TEMP") {
     startNewSession(msg);
   } else {
     messageList.value.push({
       id: Date.now(),
       senderType: 1,
       content: msg,
-      sendTime: new Date().toLocaleTimeString(),
+      createdAt: new Date().toLocaleTimeString(),
     });
     startAiResponse(currentSession.value.sessionId, msg);
   }
 };
 //开始新会话
 const startNewSession = async (msg: string) => {
-  const sessionParams: any = {
+  if (!currentSession.value) return;
+  const sessionParams = {
     initialMessage: msg,
+    sessionTitle: "",
   };
   if (currentSession.value.sessionTitle === "新对话") {
     sessionParams.sessionTitle = `心屿AI助手 - ${new Date().toLocaleDateString()}`;
   } else {
     sessionParams.sessionTitle = currentSession.value.sessionTitle;
   }
-  const response: any = await startSession(sessionParams);
+  const response: StartSessionResult = await startSession(sessionParams);
+  console.log("创建会话", response);
   //将接口返回的数据赋值给当前会话
   const sessionData = {
     sessionId: response.sessionId,
@@ -325,19 +331,19 @@ const startNewSession = async (msg: string) => {
   startAiResponse(currentSession.value.sessionId, msg);
 };
 
-const startAiResponse = (sessionId: any, msg: string) => {
+const startAiResponse = (sessionId: string, msg: string) => {
   if (isAityping.value) {
     ElMessage.error("请稍等片刻，AI正在回复中");
     return;
   }
   isAityping.value = true;
-  const aimMssage = {
+  const aiMssage = {
     id: `ai_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
     senderType: 2,
     content: "",
-    creatAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
   };
-  messageList.value.push(aimMssage);
+  messageList.value.push(aiMssage);
   //调用流式接口
   const ctrl = new AbortController(); //js中用于流式请求中断
   fetchEventSource("/api/psychological-chat/stream", {
@@ -352,7 +358,7 @@ const startAiResponse = (sessionId: any, msg: string) => {
       userMessage: msg,
     }),
     signal: ctrl.signal, //用于随时终止请求
-    async onopen(response: any) {
+    async onopen(response) {
       if (response.headers.get("content-type") !== "text/event-stream") {
         throw new Error("服务器返回非流逝数据");
       }
@@ -368,7 +374,9 @@ const startAiResponse = (sessionId: any, msg: string) => {
         isAityping.value = false;
         ctrl.abort();
         //加载情绪花园
-        loadSessionEmotion(currentSession.value.sessionId);
+        if (currentSession.value) {
+          loadSessionEmotion(currentSession.value.sessionId);
+        }
         return;
       }
       const payload = JSON.parse(raw);
@@ -384,12 +392,14 @@ const startAiResponse = (sessionId: any, msg: string) => {
       throw err;
     },
     onclose() {
-      loadSessionEmotion(currentSession.value.sessionId);
+      if (currentSession.value) {
+        loadSessionEmotion(currentSession.value.sessionId);
+      }
     },
   });
 };
 
-const handleError = (error: any) => {
+const handleError = (error: string) => {
   const aiMessage = messageList.value[messageList.value.length - 1];
   if (aiMessage) {
     aiMessage.content += `\n\n**[对话异常]**${error}`;
@@ -399,16 +409,15 @@ const handleError = (error: any) => {
 };
 
 const getSession = async () => {
-  const res: any = await getSessionList({
+  const res = await getSessionList({
     current: 1,
     size: 10,
   });
   sessionList.value = res.records;
-  console.log(res.records);
 };
 
 //删除会话
-const handleDeleteSession = async (sessionId: any) => {
+const handleDeleteSession = async (sessionId: string) => {
   try {
     await ElMessageBox.confirm("确定要删除该会话吗？此操作不可逆！", "提示", {
       confirmButtonText: "确定",
@@ -434,14 +443,15 @@ const handleDeleteSession = async (sessionId: any) => {
     }
   }
 };
-const handleSessionClick = async (session: any) => {
-  const res: any = await getConversationDetail(session.id);
+const handleSessionClick = async (session: SessionItem) => {
+  const res = await getConversationDetail(session.id);
   messageList.value = res;
   //更新当前会话对象数据
   const sessionData = {
     sessionId: "session_" + session.id,
     status: "ACTIVE",
     sessionTitle: session.sessionTitle,
+    id: session.id,
   };
   loadSessionEmotion(sessionData.sessionId);
   currentSession.value = sessionData;

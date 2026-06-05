@@ -1,12 +1,5 @@
 <template>
-  <el-menu
-    :collapse="isCollapse"
-    :collapse-transition="false"
-    default-active="2"
-    class="menu-style"
-    @open="handleOpen"
-    @close="handleClose"
-  >
+  <el-menu :collapse="isCollapse" :collapse-transition="false" :default-active="route.path" class="menu-style">
     <div class="brand">
       <img :src="iconUrl" alt="logo" :class="{ 'collapse-logo': isCollapse }" />
       <div v-show="!isCollapse" class="title">
@@ -26,21 +19,21 @@
   </el-menu>
 </template>
 <script lang="ts" setup>
-import { useRouter } from "vue-router";
+import { useRouter, useRoute, type RouteRecordRaw } from "vue-router";
 import { useAdminStore } from "@/stores/admin";
 import { computed } from "vue";
+
 const router = useRouter();
+const route = useRoute();
 const iconUrl = new URL("../assets/logo.jpg", import.meta.url).href;
 
-const selectMenu = (item: any) => {
+const selectMenu = (item: RouteRecordRaw) => {
   const currentRoute = router.options.routes[0];
   router.push(`${currentRoute.path}/${item.path}`);
 };
 const isCollapse = computed(() => {
   return useAdminStore().isCollapse;
 });
-const handleOpen = () => {};
-const handleClose = () => {};
 </script>
 <style lang="scss" scoped>
 .menu-style {

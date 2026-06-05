@@ -13,7 +13,7 @@
           <el-tag size="large" class="category-tag">{{ articleDetail?.categoryName }}</el-tag>
           <div class="flex-box">
             <el-icon><Calendar /></el-icon>
-            <span>{{ dayjs(articleDetail?.createTime).format("YYYY-MM-DD") }}</span>
+            <span>{{ dayjs(articleDetail?.createdAt).format("YYYY-MM-DD") }}</span>
           </div>
         </div>
         <h1 class="article-title">{{ articleDetail?.title }}</h1>
@@ -55,13 +55,20 @@ import bookImg from "@/assets/book.png";
 import { ref, onMounted } from "vue";
 import { getKnowledgeDetail } from "@/api/user";
 import { dayjs } from "element-plus";
-const props: any = defineProps({
-  id: String,
-});
-const articleDetail = ref({});
+import type { ArticleDetail } from "@/types";
+
+// 使用 TS 泛型风格声明 defineProps，让 id 的类型严格为 string
+const props = defineProps<{
+  id: string;
+}>();
+
+// 使用 Partial 包裹类型，这样初始值允许为空对象 {}
+const articleDetail = ref<Partial<ArticleDetail>>({});
+
 onMounted(() => {
+  // 因为 props.id 被严格限制为 string，传给 getKnowledgeDetail 将不再报错
   getKnowledgeDetail(props.id).then((res) => {
-    articleDetail.value = res;
+    articleDetail.value = res as any as ArticleDetail;
   });
 });
 </script>

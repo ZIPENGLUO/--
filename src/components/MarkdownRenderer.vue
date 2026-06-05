@@ -26,9 +26,9 @@ const renderedContent = computed(() => {
   html = html.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // 处理代码块（```）
-  html = html.replace(/```(\w+)?\n([\s\S]*?)\n```/g, (match, lang, code) => {
-    return `<pre class="code-block"><code class="language-${lang || "text"}">${code.trim()}</code></pre>`;
-  });
+  html = html.replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_, lang, code) => {
+     return `<pre class="code-block"><code class="language-${lang || "text"}">${code.trim()}</code></pre>`;
+   });
 
   // 处理行内代码（`）
   html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');

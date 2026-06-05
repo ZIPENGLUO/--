@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from "vue";
+import { reactive } from "vue";
 import { dayjs, ElMessage } from "element-plus";
 import { submitDiary } from "@/api/user";
 const heart = new URL("@/assets/like.png", import.meta.url).href;

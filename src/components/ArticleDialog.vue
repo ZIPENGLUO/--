@@ -25,7 +25,7 @@
         ></el-input>
       </el-form-item>
       <el-form-item label="文章标签" prop="tags">
-        <el-select v-model="formData.tags" multiple filterable placeholder="请选择或输入标签(可选)">
+        <el-select v-model="formData.tagArray" multiple filterable placeholder="请选择或输入标签(可选)">
           <el-option v-for="tag in tagOptions" :key="tag" :value="tag" :label="tag"></el-option>
         </el-select>
       </el-form-item>
@@ -74,19 +74,24 @@
 
 <script lang="ts" setup>
 import { reactive, type PropType, ref, watch, computed, nextTick } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, type UploadRawFile } from "element-plus";
 import { uploadFile, createArticle, updateArticle } from "@/api/admin";
 import { fileBaseUrl } from "@/config";
+import type {
+  ArticleDetail,
+  FormItemOption,
+  ArticleDialogCommitData,
+} from "@/types";
 import RichTextEditor from "./RichTextEditor.vue";
 
 const formRef = ref();
 const props = defineProps({
   categories: {
-    type: Array as PropType<any[]>,
+    type: Array as PropType<FormItemOption[]>,
     default: () => [],
   },
   currentArticle: {
-    type: Object as PropType<any>,
+    type: Object as PropType<Partial<ArticleDetail> | null>,
     default: null,
   },
 });
@@ -187,7 +192,7 @@ const rules = reactive({
 });
 // 文章封面图片预览
 const imgUrl = ref("");
-const beforeUpload = (file: any) => {
+const beforeUpload = (file: UploadRawFile) => {
   const isImage = file.type.includes("image/");
   const isBig = file.size / 1024 / 1024 > 5;
   if (!isImage) {
@@ -201,9 +206,9 @@ const beforeUpload = (file: any) => {
   return true;
 };
 const businessId = ref("");
-const handleUploadRequest = async ({ file }: any) => {
+const handleUploadRequest = async ({ file }: { file: UploadRawFile }) => {
   businessId.value = crypto.randomUUID();
-  const fileRes: any = await uploadFile(file, {
+  const fileRes = await uploadFile(file, {
     businessId: businessId.value,
   });
   imgUrl.value = fileBaseUrl + fileRes.filePath;
@@ -238,15 +243,15 @@ const btnPreview = ref(false);
 const loading = ref(false);
 const emit = defineEmits(["success"]);
 const handleSubmit = () => {
-  formRef.value.validate((valid: boolean, fields: any) => {
+  formRef.value.validate((valid: boolean) => {
     if (valid) {
       loading.value = true;
     }
-    const submitData = {
+    const submitData: ArticleDialogCommitData = {
       ...formData,
       tags: formData.tagArray.join(","),
     };
-    delete (submitData as any).tagArray;
+    delete (submitData as ArticleDialogCommitData).tagArray;
     console.log("要提交的数据:", submitData);
     if (isEdit.value) {
       updateArticle(submitData.id, submitData).then(() => {
@@ -269,12 +274,13 @@ const handleSubmit = () => {
 const isEdit = computed(() => !!props.currentArticle?.id);
 watch(
   () => props.currentArticle,
-  async (newval: any) => {
+  async (newval: Partial<ArticleDetail> | null) => {
     await nextTick();
-    if (newval.id) {
+    if (newval && newval.id) {
       Object.assign(formData, newval);
-      imgUrl.value = fileBaseUrl + newval.coverImage;
-      businessId.value = newval.businessId;
+      imgUrl.value = newval.coverImage ? fileBaseUrl + newval.coverImage : "";
+      businessId.value = newval.businessId || "";
+      formData.tagArray = (newval.tags ? newval.tags.split(",") : []) as any;
     }
   },
 );

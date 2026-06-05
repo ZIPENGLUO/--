@@ -102,7 +102,7 @@ const router = createRouter({
     routes: [...backendRoutes, ...frontendRoutes]
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
     const token = localStorage.getItem("token")
     if (token) {
         const userInfo = JSON.parse(localStorage.getItem("userInfo") as string)

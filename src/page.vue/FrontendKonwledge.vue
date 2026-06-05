@@ -72,7 +72,7 @@ import { ref, reactive, onMounted } from "vue";
 import bookImg from "@/assets/book.png";
 import { getRecommendList } from "@/api/user";
 import { Histogram, Platform, Avatar, Timer } from "@element-plus/icons-vue";
-import { ElMessage, dayjs } from "element-plus";
+import { dayjs } from "element-plus";
 import { useRouter } from "vue-router";
 
 const router = useRouter();

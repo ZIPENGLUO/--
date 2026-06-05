@@ -113,18 +113,19 @@
 import { getanalyazeoverview } from "@/api/admin";
 import { onMounted, onUnmounted, ref, shallowRef } from "vue";
 import * as echarts from "echarts";
+import type { AIDashboard, EmotionTrendItem, ConsultationTrendItem, UserActivityItem } from "@/types";
 
 const iconUrl1 = new URL("@/assets/users.png", import.meta.url).href;
 const iconUrl2 = new URL("@/assets/like.png", import.meta.url).href;
 const iconUrl3 = new URL("@/assets/comments.png", import.meta.url).href;
 const iconUrl4 = new URL("@/assets/smile.png", import.meta.url).href;
-const aiData: any = ref({});
-const emotionChartRef: any = ref(null);
-const emotionEchart: any = shallowRef(null);
-const consultationChartRef: any = ref(null);
-const consultationEchart: any = shallowRef(null);
-const userActivityChartRef: any = ref(null);
-const userActivityEchart: any = shallowRef(null);
+const aiData = ref<Partial<AIDashboard>>({});
+const emotionChartRef = ref<HTMLElement | null>(null);
+const emotionEchart = shallowRef<echarts.ECharts | null>(null);
+const consultationChartRef = ref<HTMLElement | null>(null);
+const consultationEchart = shallowRef<echarts.ECharts | null>(null);
+const userActivityChartRef = ref<HTMLElement | null>(null);
+const userActivityEchart = shallowRef<echarts.ECharts | null>(null);
 
 //初始化echarts
 const initEcharts = async () => {
@@ -139,7 +140,7 @@ const initEmotionChart = () => {
     emotionEchart.value.dispose();
   }
   emotionEchart.value = echarts.init(emotionChartRef.value);
-  let TrendData: any = aiData.value?.emotionTrend || [];
+  let TrendData: EmotionTrendItem[] = aiData.value?.emotionTrend || [];
   //设置配置项
   const option = {
     title: {
@@ -171,7 +172,7 @@ const initEmotionChart = () => {
     },
     xAxis: {
       type: "category",
-      data: TrendData?.map((item: any) => item.date),
+      data: TrendData?.map((item: EmotionTrendItem) => item.date),
       axisLine: {
         lineStyle: {
           color: "#2d3436",
@@ -203,7 +204,7 @@ const initEmotionChart = () => {
     series: [
       {
         name: "平均情绪评分",
-        data: TrendData.map((item: any) => item.avgMoodScore),
+        data: TrendData.map((item: EmotionTrendItem) => item.avgMoodScore),
         type: "line",
         smooth: true,
         yAxisIndex: 0,
@@ -217,7 +218,7 @@ const initEmotionChart = () => {
       },
       {
         name: "咨询数量",
-        data: TrendData.map((item: any) => item.recordCount),
+        data: TrendData.map((item: EmotionTrendItem) => item.recordCount),
         type: "line",
         smooth: true,
         yAxisIndex: 1,
@@ -241,7 +242,7 @@ const initconsultationChart = () => {
     consultationEchart.value.dispose();
   }
   consultationEchart.value = echarts.init(consultationChartRef.value);
-  let dailyTrend: any = aiData.value?.consultationStats?.dailyTrend || [];
+  let dailyTrend: ConsultationTrendItem[] = aiData.value?.consultationStats?.dailyTrend || [];
   //设置配置项
   const option = {
     title: {
@@ -279,7 +280,7 @@ const initconsultationChart = () => {
     },
     xAxis: {
       type: "category",
-      data: dailyTrend.map((item: any) => item.date),
+      data: dailyTrend.map((item: ConsultationTrendItem) => item.date),
       axisLine: {
         lineStyle: {
           color: "rgba(244, 162, 97, 0.3)",
@@ -309,7 +310,7 @@ const initconsultationChart = () => {
       {
         name: "会话数量",
         type: "bar",
-        data: dailyTrend.map((item: any) => item.sessionCount),
+        data: dailyTrend.map((item: ConsultationTrendItem) => item.sessionCount),
         itemStyle: {
           color: {
             type: "linear",
@@ -328,7 +329,7 @@ const initconsultationChart = () => {
       {
         name: "参与用户数",
         type: "bar",
-        data: dailyTrend.map((item: any) => item.userCount),
+        data: dailyTrend.map((item: ConsultationTrendItem) => item.userCount),
         itemStyle: {
           color: {
             type: "linear",
@@ -355,7 +356,7 @@ const initUserActivityChart = () => {
     userActivityEchart.value.dispose();
   }
   userActivityEchart.value = echarts.init(userActivityChartRef.value);
-  let dailyActiveUsers: any = aiData.value?.userActivity || [];
+  let dailyActiveUsers: UserActivityItem[] = aiData.value?.userActivity || [];
   //设置配置项
   const option = {
     title: {
@@ -393,7 +394,7 @@ const initUserActivityChart = () => {
     },
     xAxis: {
       type: "category",
-      data: dailyActiveUsers.map((item: any) => item.date),
+      data: dailyActiveUsers.map((item: UserActivityItem) => item.date),
       axisLine: {
         lineStyle: {
           color: "rgba(244, 162, 97, 0.3)",
@@ -423,7 +424,7 @@ const initUserActivityChart = () => {
       {
         name: "活跃用户",
         type: "line",
-        data: dailyActiveUsers.map((item: any) => item.activeUsers),
+        data: dailyActiveUsers.map((item: UserActivityItem) => item.activeUsers),
         smooth: true,
         lineStyle: {
           width: 3,
@@ -449,7 +450,7 @@ const initUserActivityChart = () => {
       {
         name: "新增用户",
         type: "line",
-        data: dailyActiveUsers.map((item: any) => item.newUsers),
+        data: dailyActiveUsers.map((item: UserActivityItem) => item.newUsers),
         smooth: true,
         lineStyle: {
           width: 3,
@@ -462,7 +463,7 @@ const initUserActivityChart = () => {
       {
         name: "日记用户",
         type: "line",
-        data: dailyActiveUsers.map((item: any) => item.diaryUsers),
+        data: dailyActiveUsers.map((item: UserActivityItem) => item.diaryUsers),
         smooth: true,
         lineStyle: {
           width: 3,
@@ -475,7 +476,7 @@ const initUserActivityChart = () => {
       {
         name: "咨询用户",
         type: "line",
-        data: dailyActiveUsers.map((item: any) => item.consultationUsers),
+        data: dailyActiveUsers.map((item: UserActivityItem) => item.consultationUsers),
         smooth: true,
         lineStyle: {
           width: 3,

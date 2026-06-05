@@ -34,6 +34,8 @@ import { reactive, ref } from "vue";
 import { login } from "@/api/admin";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
+import type { LoginResult } from "@/types";
+
 const router = useRouter();
 const loginFormRef = ref();
 const formData = reactive({
@@ -66,7 +68,7 @@ const submit = () => {
   loginFormRef.value.validate((valid: boolean, fields: any) => {
     if (valid) {
       console.log("表单校验通过，正在登录...");
-      login(formData).then((data: any) => {
+      (login(formData) as any as Promise<LoginResult>).then((data) => {
         if (!data.token) {
           return console.error("登录失败");
         }

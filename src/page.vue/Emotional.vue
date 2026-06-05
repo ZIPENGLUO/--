@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader title="情绪日志" />
-    <TableSearch :formItems="formItem" @handleSearch="handleSearch" />
+    <TableSearch :formItems="formItem" @search="handleSearch" />
     <el-table :data="tableData" style="width: 100%">
       <el-table-column prop="id" label="ID" min-width="50" />
       <el-table-column label="用户" min-width="50">
@@ -33,7 +33,7 @@
     <el-dialog v-model="dialogVisible" title="详情" width="80%">
       <div class="detail-section" v-if="currentDetail">
         <h4>用户信息</h4>
-        <el-descriptions :column="2" border:true>
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="用户名">{{ currentDetail.username }}</el-descriptions-item>
           <el-descriptions-item label="昵称">{{ currentDetail.nickname }}</el-descriptions-item>
           <el-descriptions-item label="用户ID">{{ currentDetail.userId }}</el-descriptions-item>
@@ -42,12 +42,12 @@
       </div>
       <div class="detail-section" v-if="currentDetail">
         <h4>情绪信息</h4>
-        <el-descriptions :column="2" border:true>
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="情绪得分"
             ><el-rate v-model="currentDetail.moodScore" :max="10" disabled
           /></el-descriptions-item>
           <el-descriptions-item label="情绪标签"
-            ><el-tag :type="getEmotionTagType(currentDetail.dominantEmotion)">{{
+            ><el-tag :type="getEmotionTagType(currentDetail.dominantEmotion || '')">{{
               currentDetail.dominantEmotion
             }}</el-tag></el-descriptions-item
           >
@@ -57,7 +57,7 @@
       </div>
       <div class="detail-section" v-if="currentDetail">
         <h4>日记内容</h4>
-        <el-descriptions :column="1" border:true>
+        <el-descriptions :column="1" border>
           <el-descriptions-item label="情绪触发因素">{{ currentDetail.emotionTriggers || "无" }}</el-descriptions-item>
           <el-descriptions-item label="日记内容">{{ currentDetail.diaryContent || "无" }}</el-descriptions-item>
         </el-descriptions>
@@ -65,9 +65,9 @@
       <div class="detail-section" v-if="aidata">
         <h4>AI分析</h4>
         <div class="ai-analysis-result">
-          <el-descriptions :column="2" border:true>
+          <el-descriptions :column="2" border>
             <el-descriptions-item label="主要情绪"
-              ><el-tag :type="getEmotionTagType(aidata.primaryEmotion)">{{
+              ><el-tag :type="getAiEmotionTagType(aidata.primaryEmotion)">{{
                 aidata.primaryEmotion
               }}</el-tag></el-descriptions-item
             >
@@ -132,9 +132,10 @@ import TableSearch from "@/components/TableSearch.vue";
 import { getEmotionLogPage, deleteEmotionLog } from "@/api/admin";
 import { ref, reactive, onMounted } from "vue";
 import { ElMessageBox } from "element-plus";
+import type { EmotionalDiaryItem, FormItem, AIEmotionAnalysisResult } from "@/types";
 
 const getEmotionTagType = (emotion: string) => {
-  const emotionTypes: any = {
+  const emotionTypes: Record<string, string> = {
     快乐: "success",
     平静: "info",
     兴奋: "warning",
@@ -146,7 +147,7 @@ const getEmotionTagType = (emotion: string) => {
 };
 
 const getAiEmotionTagType = (emotion: string) => {
-  const emotionTagMap: any = {
+  const emotionTagMap: Record<string, string> = {
     快乐: "success",
     平静: "success",
     兴奋: "warning",
@@ -169,7 +170,7 @@ const getEmotionScoreColor = (score: number) => {
 };
 
 const getRiskLevelTagType = (riskLevel: number) => {
-  const riskTagMap: any = {
+  const riskTagMap: Record<number, string> = {
     0: "success",
     1: "info",
     2: "warning",
@@ -179,7 +180,7 @@ const getRiskLevelTagType = (riskLevel: number) => {
 };
 
 const getRiskLevelText = (riskLevel: number) => {
-  const riskTextMap: any = {
+  const riskTextMap: Record<number, string> = {
     0: "正常",
     1: "关注",
     2: "预警",
@@ -188,13 +189,13 @@ const getRiskLevelText = (riskLevel: number) => {
   return riskTextMap[riskLevel] || "未知风险等级";
 };
 
-const tableData = ref([]);
+const tableData = ref<EmotionalDiaryItem[]>([]);
 const pagination = reactive({
   currentPage: 1,
   size: 10,
   total: 0,
 });
-const formItem = [
+const formItem: FormItem[] = [
   {
     label: "用户ID",
     prop: "userId",
@@ -212,40 +213,58 @@ const formItem = [
     ],
   },
 ];
-const handleSearch = async (formData: any) => {
+const handleSearch = async (formData: Record<string, any> = {}) => {
   const params = {
     ...pagination,
     ...formData,
   };
-  const { records, total } = (await getEmotionLogPage(params)) as any;
+  const { records, total } = await getEmotionLogPage(params);
   tableData.value = records;
   pagination.total = total;
 };
 onMounted(() => {
-  handleSearch({});
-  console.log(tableData.value);
+  handleSearch();
 });
 //弹窗
 const dialogVisible = ref(false);
-const currentDetail = ref<any>({});
-const aidata = ref<any>({});
-const viewSessiondetail = (row: any) => {
+const currentDetail = ref<EmotionalDiaryItem>({
+  id: 0,
+  userId: 0,
+  username: "",
+  nickname: "",
+  diaryDate: "",
+  moodScore: 0,
+  dominantEmotion: "",
+  emotionTriggers: "",
+  diaryContent: "",
+  diaryContentPreview: "",
+  sleepQuality: 0,
+  stressLevel: 0,
+  createdAt: "",
+  updatedAt: "",
+  hasAiEmotionAnalysis: false,
+  aiAnalysisStatus: "",
+  contentLength: 0,
+  aiEmotionAnalysis: "",
+});
+const aidata = ref<AIEmotionAnalysisResult | null>(null);
+const viewSessiondetail = (row: EmotionalDiaryItem) => {
   currentDetail.value = row;
   if (row.aiEmotionAnalysis) {
     aidata.value = JSON.parse(row.aiEmotionAnalysis);
   } else {
-    aidata.value = {};
+    aidata.value = null;
   }
   dialogVisible.value = true;
 };
-const deleteSession = (row: any) => {
+const deleteSession = (row: EmotionalDiaryItem) => {
   ElMessageBox.confirm("此操作将永久删除该记录，是否继续？", "提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
   }).then(async () => {
     await deleteEmotionLog(row.id);
-    handleSearch({});
+    handleSearch();
   });
 };
 </script>

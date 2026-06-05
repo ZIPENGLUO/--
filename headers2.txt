@@ -1,0 +1,32 @@
+Sheet Name: 费用报销管理
+  Dimensions: A1:K401
+  Row 1: ['Contoso 公司差旅报销管理', None, None, None, None, None, None, None, None, None, None]
+  Row 2: ['日期', '报销人', '活动地点', '地区', '费用类别编号', '费用类别', '差旅费用金额', '是否加班', None, None, None]
+  Row 3: [datetime.datetime(2023, 3, 5, 0, 0), '孟天祥', '福建省厦门市思明区莲岳路118号中烟大厦1702室', None, 'BIC-001', None, 120, None, None, None, None]
+  Row 4: [datetime.datetime(2023, 2, 27, 0, 0), '陈祥通', '广东省深圳市南山区蛇口港湾大道2号', None, 'BIC-002', None, 200, None, None, None, None]
+  Row 5: [datetime.datetime(2023, 1, 15, 0, 0), '王天宇', '上海市闵行区浦星路699号', None, 'BIC-003', None, 3000, None, None, None, None]
+
+Sheet Name: 费用类别
+  Dimensions: A1:B12
+  Row 1: ['费用类别对照表', None]
+  Row 2: ['类别编号', '费用类别']
+  Row 3: ['BIC-003', '餐饮费']
+  Row 4: ['BIC-004', '出租车费']
+  Row 5: ['BIC-001', '飞机票']
+
+Sheet Name: 按类别统计
+  Dimensions: A1:F11
+  Row 1: ['费用类别', '报销人数', '报销笔数', '报销金额', '平均每笔报销金额', '平均每人报销金额']
+  Row 2: ['餐饮费', None, None, None, None, None]
+  Row 3: ['出租车费', None, None, None, None, None]
+  Row 4: ['飞机票', None, None, None, None, None]
+  Row 5: ['高速道桥费', None, None, None, None, None]
+
+Sheet Name: 按月份统计
+  Dimensions: A1:L13
+  Row 1: ['月份', '餐饮费', '出租车费', '飞机票', '高速道桥费', '火车票', '酒店住宿', '其他', '燃油费', '停车费', '通讯补助', '合计']
+  Row 2: ['1月', None, None, None, None, None, None, None, None, None, None, None]
+  Row 3: ['2月', None, None, None, None, None, None, None, None, None, None, None]
+  Row 4: ['3月', None, None, None, None, None, None, None, None, None, None, None]
+  Row 5: ['4月', None, None, None, None, None, None, None, None, None, None, None]
+

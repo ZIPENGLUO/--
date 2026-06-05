@@ -7,7 +7,7 @@
           <el-avatar>{{ scope.row.userNickname }}</el-avatar>
         </template>
       </el-table-column>
-      <el-table-column label="情绪日志" >
+      <el-table-column label="情绪日志">
         <template #default="scope">
           <div class="session-title">{{ scope.row.sessionTitle }}</div>
           <div class="session-preview">{{ scope.row.lastMessageContent }}</div>
@@ -17,23 +17,19 @@
       <el-table-column prop="startedAt" label="创建时间" width="200" />
       <el-table-column label="操作" width="100">
         <template #default="scope">
-          <el-button type="primary" text @click="viewSessiondetail(scope.row)" >详情</el-button>
+          <el-button type="primary" text @click="viewSessiondetail(scope.row)">详情</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination 
-            style="margin-top:25px"
-            layout="prev, pager, next"
-            :total="pagination.total"
-            :page-size="pagination.size" 
-            @current-change="handleCurrentChange"            
-        />
+    <el-pagination
+      style="margin-top: 25px"
+      layout="prev, pager, next"
+      :total="pagination.total"
+      :page-size="pagination.size"
+      @current-change="handleCurrentChange"
+    />
   </div>
-  <el-dialog title="情绪日志详情" 
-  v-model="showDetailDialog"
-  width="80%"
-  close-on-click-modal=false
-  >
+  <el-dialog title="情绪日志详情" v-model="showDetailDialog" width="80%" close-on-click-modal="false">
     <div class="session-detail">
       <div class="detail-header">
         <div class="detail-row">
@@ -55,10 +51,15 @@
         <h4>对话记录</h4>
       </div>
       <div class="messages-list" v-loading="loadingMessage">
-        <div class="message-item" v-for="item in sessionMessages" :key="item.id" :class="item.senderType===1?'user-message':'ai-message'">
+        <div
+          class="message-item"
+          v-for="item in sessionMessages"
+          :key="item.id"
+          :class="item.senderType === 1 ? 'user-message' : 'ai-message'"
+        >
           <div class="message-header">
-            <span class="sender">{{ item.senderType===1?'用户':'AI' }}</span>
-            <span class="time">{{ item.createdAt }}</span>
+            <span class="sender">{{ item.senderType === 1 ? "用户" : "AI" }}</span>
+            <span class="time">{{ dayjs(item.createdAt).format("YYYY-MM-DD") }}</span>
           </div>
           <div class="message-content">{{ item.content }}</div>
         </div>
@@ -70,150 +71,154 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from "vue";
 import PageHeader from "@/components/PageHeader.vue";
-import { getConversationPage,getConversationDetail } from "@/api/admin";
-const tableData = ref([]);
+import { getConversationPage, getConversationDetail } from "@/api/admin";
+import { dayjs } from "element-plus";
+import type { ConsultationRecordItem, ConsultationRecordMessage } from "@/types";
+
+const tableData = ref<ConsultationRecordItem[]>([]);
 const pagination = reactive({
   currentPage: 1,
   size: 10,
   total: 0,
 });
 const showDetailDialog = ref(false);
-const sessionDetail = ref<any>({});
-const sessionMessages = ref<any>({});
-const loadingMessage=ref(false)
-const viewSessiondetail = async (row: any) => {
-  loadingMessage.value=true
-  const data = await getConversationDetail(row.id)
-  sessionMessages.value = data
-  sessionDetail.value = row
-  showDetailDialog.value = true
+const sessionDetail = ref<Partial<ConsultationRecordItem>>({});
+const sessionMessages = ref<ConsultationRecordMessage[]>([]);
+const loadingMessage = ref(false);
+const viewSessiondetail = async (row: ConsultationRecordItem) => {
+  loadingMessage.value = true;
+  // 因为 admin.ts 里 getConversationDetail 接收 string，而 row.id 是 number，所以需要用 String() 强转
+  const data = await getConversationDetail(String(row.id));
+  sessionMessages.value = data;
+  sessionDetail.value = row;
+  showDetailDialog.value = true;
   console.log("sessionMessages", sessionMessages.value);
-  loadingMessage.value=false
+  loadingMessage.value = false;
 };
-const handleSearch=async () => {
-  const data: any = await getConversationPage(pagination);
+const handleSearch = async () => {
+  const data = await getConversationPage(pagination);
   const { records, total } = data;
   tableData.value = records;
   pagination.total = total;
   console.log("data", data);
-}
-const handleCurrentChange=(page:number)=>{
-    pagination.currentPage=page
-    handleSearch()
-}
-onMounted(() =>{
-  handleSearch()
-    console.log("tableData", tableData);
-})
+};
+const handleCurrentChange = (page: number) => {
+  pagination.currentPage = page;
+  handleSearch();
+};
+onMounted(() => {
+  handleSearch();
+  console.log("tableData", tableData);
+});
 </script>
 
 <style scoped lang="scss">
- .session-title {
-    font-weight: 500;
-    color: #333;
-    margin-bottom: 4px;
+.session-title {
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 4px;
+}
+.session-preview {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.session-detail {
+  max-height: 70vh;
+  overflow-y: auto;
+  .detail-header {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
   }
-  .session-preview {
-    font-size: 13px;
-    color: #666;
-    margin-bottom: 4px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .session-detail {
-    max-height: 70vh;
-    overflow-y: auto;
-    .detail-header {
-      margin-bottom: 20px;
-      padding: 16px;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border: 1px solid #e9ecef;
+
+  .detail-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    :last-child {
+      margin-bottom: 0;
+    }
+    .detail-label {
+      font-weight: 500;
+      color: #495057;
+      min-width: 80px;
+      margin-right: 8px;
     }
 
-    .detail-row {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
+    .detail-value {
+      color: #333;
+    }
+  }
+}
+.messages-container {
+  margin-top: 20px;
+  .messages-header {
+    margin-bottom: 16px;
+    h4 {
+      margin: 0;
+      color: #333;
+      font-size: 16px;
+      font-weight: 500;
+    }
+  }
+  .messages-list {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 16px;
+    background: #fff;
+    .message-item {
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
       :last-child {
         margin-bottom: 0;
       }
-      .detail-label {
-        font-weight: 500;
-        color: #495057;
-        min-width: 80px;
-        margin-right: 8px;
+      &.user-message {
+        background: #e8f4fd;
       }
 
-      .detail-value {
-        color: #333;
+      &.ai-message {
+        background: #f0f9f0;
       }
     }
-  }
-  .messages-container {
-    margin-top: 20px;
-    .messages-header {
-      margin-bottom: 16px;
-      h4 {
-        margin: 0;
-        color: #333;
-        font-size: 16px;
+    .message-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      .sender {
         font-weight: 500;
-      }
-    }
-    .messages-list {
-      max-height: 400px;
-      overflow-y: auto;
-      border: 1px solid #e9ecef;
-      border-radius: 8px;
-      padding: 16px;
-      background: #fff;
-      .message-item {
-        margin-bottom: 12px;
-        padding: 12px;
-        border-radius: 8px;
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        :last-child {
-          margin-bottom: 0;
-        }
-        &.user-message {
-          background: #e8f4fd;
-        }
-
-        &.ai-message {
-          background: #f0f9f0;
-        }
-      }
-      .message-header {
+        color: #333;
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        margin-bottom: 8px;
-        .sender {
-          font-weight: 500;
-          color: #333;
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
+        gap: 4px;
+      }
 
-        .time {
-          font-size: 12px;
-          color: #999;
-        }
+      .time {
+        font-size: 12px;
+        color: #999;
+      }
 
-        .message-content {
-          color: #333;
-          line-height: 1.6;
-          white-space: pre-wrap;
-          margin-top: 8px;
-          font-size: 14px;
-        }
+      .message-content {
+        color: #333;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        margin-top: 8px;
+        font-size: 14px;
       }
     }
   }
+}
 </style>
