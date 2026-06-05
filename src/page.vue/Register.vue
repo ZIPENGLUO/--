@@ -1,34 +1,44 @@
 <template>
   <div class="container">
     <div class="title">
+      <div class="back-home" @click="router.push('/')" style="cursor: pointer">
+        <el-icon>
+          <Back />
+        </el-icon>
+        <span>返回首页</span>
+      </div>
       <div class="title-text">
         <h2>创建您的用户</h2>
         <p>请填写注册信息</p>
       </div>
-      <div class="form-container">
-        <el-form :model="formData" :rules="rules" ref="submitFormRef" label-position="top">
-          <el-form-item label="用户名" prop="username">
-            <el-input v-model="formData.username" placeholder="请输入用户名" />
-          </el-form-item>
-          <el-form-item label="邮箱" prop="email">
-            <el-input v-model="formData.email" placeholder="请输入邮箱" />
-          </el-form-item>
-          <el-form-item label="昵称" prop="nickname">
-            <el-input v-model="formData.nickname" placeholder="请输入昵称(可选)" />
-          </el-form-item>
-          <el-form-item label="手机号" prop="phone">
-            <el-input v-model="formData.phone" placeholder="请输入手机号(可选)" />
-          </el-form-item>
-          <el-form-item label="密码" prop="password">
-            <el-input v-model="formData.password" type="password" placeholder="请输入密码" show-password />
-          </el-form-item>
-          <el-form-item label="确认密码" prop="confirmPassword">
-            <el-input v-model="formData.confirmPassword" type="password" placeholder="请再次输入密码" show-password />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="submit(submitFormRef)">注册</el-button>
-          </el-form-item>
-        </el-form>
+    </div>
+    <div class="form-container">
+      <el-form :model="formData" :rules="rules" ref="submitFormRef" label-position="top">
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="formData.username" placeholder="请输入用户名" />
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="formData.email" placeholder="请输入邮箱" />
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="formData.nickname" placeholder="请输入昵称(可选)" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input v-model="formData.phone" placeholder="请输入手机号(可选)" />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="formData.password" type="password" placeholder="请输入密码" show-password />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input v-model="formData.confirmPassword" type="password" placeholder="请再次输入密码" show-password />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="submit(submitFormRef)">注册</el-button>
+        </el-form-item>
+      </el-form>
+      <div class="footer">
+        <span>已有账号？</span>
+        <router-link to="/auth/login">去登录</router-link>
       </div>
     </div>
   </div>

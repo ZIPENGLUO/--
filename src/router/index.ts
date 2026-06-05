@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import BackendLayout from '@/components/BackendLayout.vue';
 import AuthLayout from '@/components/AuthLayout.vue';
 import FrontendLayout from '@/components/FrontendLayout.vue';
+import { ElMessage } from 'element-plus';
 
 //路由的配置
 const backendRoutes = [
@@ -130,10 +131,13 @@ router.beforeEach((to, _from, next) => {
             next() // ← 兜底：userType 既不是 1 也不是 2 时，正常放行，防止页面空白
         }
     } else {
-        if (to.path.startsWith('/back')) {
+        // 未登录状态下，拦截后台路由以及前台需要登录的路由
+        const protectedPaths = ['/Communicate', '/EmotionDiary']
+        if (to.path.startsWith('/back') || protectedPaths.includes(to.path)) {
+            ElMessage.warning('请先登录以使用该功能')
             next('/auth/login')
         } else {
-            next() // ← 兜底：未登录访问公开页面（如登录页）必须放行，否则登录页无法打开！
+            next() // ← 兜底：未登录访问公开页面（如登录页、首页、知识库）必须放行
         }
     }
 })

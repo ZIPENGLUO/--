@@ -1,7 +1,7 @@
 <template>
   <div class="login">
     <div class="title">
-      <div class="back-home">
+      <div class="back-home" @click="router.push('/')" style="cursor: pointer">
         <el-icon>
           <Back />
         </el-icon>
@@ -24,7 +24,7 @@
       </el-form>
       <div class="footer">
         <span>没有账号？</span>
-        <router-link to="/register">去注册</router-link>
+        <router-link to="/auth/register">去注册</router-link>
       </div>
     </div>
   </div>
