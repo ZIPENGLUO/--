@@ -28,14 +28,15 @@ request.interceptors.response.use(response => {
         return data.data
     } else if (data.code == -1) {
         // 修复 TS 报错：因为 config.url 可能为 undefined，所以需要先判断它是否存在
-        if (config.url && !config.url.includes('/login')) {
+        if (config.url && !config.url.includes('/login') && !config.url.includes('/user/add')) {
             ElMessage.error(data.msg || "登录过期，请重新登录")
             localStorage.removeItem('token')
             localStorage.removeItem('userInfo')
             router.push('/auth/login')
+            return Promise.reject(new Error(data.msg || "登录过期，请重新登录"))
         } else {
-            ElMessage.error(data.msg || "登录过期")
-            return Promise.reject("网络请求异常，请稍后重试")
+            ElMessage.error(data.msg || "请求失败")
+            return Promise.reject(new Error(data.msg || "网络请求异常，请稍后重试"))
         }
     }
     return response.data

@@ -108,7 +108,6 @@ const handleCurrentChange = (page: number) => {
 };
 
 const handleSearch = async (searchData: Record<string, any> = {}) => {
-  console.log("准备发给后端的搜索条件：", searchData);
   const params = {
     ...pagination,
     ...searchData,

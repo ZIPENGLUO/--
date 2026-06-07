@@ -97,15 +97,19 @@ const submit = async (formEl: any) => {
     if (!valid) {
       return false;
     }
-    register(formData.value).then(({ data }: any) => {
-      console.log(data);
-      if (!data) {
+    register(formData.value)
+      .then((res: any) => {
+        console.log(res);
+        if (res && res.code && res.code !== 200) {
+          ElMessage.error(res.msg || res.message || "注册失败");
+          return;
+        }
         ElMessage.success("注册成功");
         router.push("/auth/login");
-        return;
-      }
-      ElMessage.error(data.message);
-    });
+      })
+      .catch((err) => {
+        console.error("注册失败", err);
+      });
   });
 };
 </script>
