@@ -34,7 +34,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { logout } from "@/api/admin";
 
-const logo = new URL("@/assets/logo.jpg", import.meta.url).href;
+const logo = new URL("@/assets/logo.png", import.meta.url).href;
 const isLoggedIn = ref(false);
 const router = useRouter();
 onMounted(() => {

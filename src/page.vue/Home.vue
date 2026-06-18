@@ -21,7 +21,7 @@
 <script lang="ts" setup>
 import router from "@/router";
 
-const logo = new URL("../assets/image.png", import.meta.url).href;
+const logo = new URL("../assets/logo2.png", import.meta.url).href;
 </script>
 
 <style lang="less" scoped>

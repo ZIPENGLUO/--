@@ -14,7 +14,7 @@
 <script lang="ts" setup>
 import { RouterView } from 'vue-router';
 
-const iconUrl=new URL('../assets/logo.jpg',import.meta.url).href
+const iconUrl=new URL('../assets/logo.png',import.meta.url).href
 </script>
 
 <style scoped lang="scss">

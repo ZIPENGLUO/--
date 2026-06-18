@@ -25,7 +25,7 @@ import { computed } from "vue";
 
 const router = useRouter();
 const route = useRoute();
-const iconUrl = new URL("../assets/logo.jpg", import.meta.url).href;
+const iconUrl = new URL("../assets/logo.png", import.meta.url).href;
 
 const selectMenu = (item: RouteRecordRaw) => {
   const currentRoute = router.options.routes[0];
