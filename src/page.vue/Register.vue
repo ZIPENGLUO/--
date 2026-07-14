@@ -33,7 +33,7 @@
           <el-input v-model="formData.confirmPassword" type="password" placeholder="请再次输入密码" show-password />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="submit(submitFormRef)">注册</el-button>
+          <el-button type="primary" @click="submit">注册</el-button>
         </el-form-item>
       </el-form>
       <div class="footer">
@@ -47,10 +47,10 @@
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { register } from "@/api/user";
-import { ElMessage } from "element-plus";
+import { ElMessage, type FormInstance } from "element-plus";
 
 const router = useRouter();
-const submitFormRef = ref(null);
+const submitFormRef = ref<FormInstance>();
 const formData = ref({
   username: "",
   email: "",
@@ -91,11 +91,12 @@ const rules = reactive({
     },
   ],
 });
-const submit = async (formEl: any) => {
-  if (!formEl) return;
-  formEl.validate((valid: boolean) => {
+const submit = async () => {
+  if (!submitFormRef.value) return;
+
+  submitFormRef.value.validate((valid: boolean) => {
     if (!valid) {
-      return false;
+      return;
     }
     register(formData.value)
       .then((res: any) => {
