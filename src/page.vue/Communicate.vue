@@ -360,7 +360,7 @@ const startAiResponse = (sessionId: string, msg: string) => {
     signal: ctrl.signal, //用于随时终止请求
     async onopen(response) {
       if (response.headers.get("content-type") !== "text/event-stream") {
-        throw new Error("服务器返回非流逝数据");
+        throw new Error("服务器返回非流式数据");
       }
     },
     onmessage(event) {
